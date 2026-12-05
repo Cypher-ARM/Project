@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text File Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      padding: 12px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; color: #333; }
+    .file-input { display: none; }
+    .btn {
+      padding: 8px 16px;
+      border: 1px solid #ccc;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #f0f0f0; border-color: #bbb; }
+    .btn:active { background: #e8e8e8; }
+    .btn-primary { background: #0066cc; color: #fff; border-color: #0066cc; }
+    .btn-primary:hover { background: #0055aa; border-color: #0055aa; }
+    .tab-bar {
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      overflow-x: auto;
+      padding: 0 12px;
+    }
+    .tab {
+      padding: 10px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-size: 0.875rem;
+      color: #666;
+      transition: color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab:hover { color: #333; }
+    .tab.active { color: #0066cc; border-bottom-color: #0066cc; font-weight: 500; }
+    .tab-close {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #999;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .tab-close:hover { background: #f0f0f0; color: #333; }
+    main { padding: 20px; max-width: 900px; margin: 0 auto; }
+    .file-content {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 24px;
+      line-height: 1.7;
+      font-size: 1rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .file-content:empty::before {
+      content: 'No file loaded. Click "Open File(s)" to get started.';
+      color: #999;
+    }
+    /* Syntax highlighting */
+    .content-bold { font-weight: 700; }
+    .content-italic { font-style: italic; }
+    .content-underline { text-decoration: underline; text-underline-offset: 2px; }
+    .content-redacted {
+      background: #000;
+      color: #000;
+      border-radius: 3px;
+      padding: 0 4px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      user-select: none;
+      display: inline-block;
+    }
+    .content-redacted.revealed {
+      background: transparent;
+      color: inherit;
+    }
+    .content-redacted:hover:not(.revealed) { background: #333; }
+    .empty-state { text-align: center; color: #999; padding: 60px 20px; }
+    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+    @media (max-width: 600px) {
+      header { flex-wrap: wrap; gap: 12px; }
+      .tab-bar { padding: 0 8px; }
+      .tab { padding: 10px 12px; }
+      main { padding: 12px; }
+      .file-content { padding: 16px; font-size: 0.9375rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Text File Viewer</h1>
+    <label class="btn" for="file-input">Open File(s)</label>
+    <input type="file" id="file-input" class="file-input" accept=".txt,text/plain" multiple>
+  </header>
+  <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Open files"></div>
+  <main>
+    <div id="content-area">
+      <div class="empty-state" id="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p>No files open. Click <strong>Open File(s)</strong> to load text files.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // State
+    const files = new Map(); // id -> { name, content, parsedHTML }
+    let activeTabId = null;
+    let nextId = 1;
+
+    // DOM
+    const fileInput = document.getElementById('file-input');
+    const tabBar = document.getElementById('tab-bar');
+    const contentArea = document.getElementById('content-area');
+    const emptyState = document.getElementById('empty-state');
+
+    // Syntax parsing
+    function parseContent(text) {
+      // Escape HTML first
+      let html = escapeHtml(text);
+
+      // Parse in order: redacted -> bold -> italic -> underline
+      // Redacted: ||text|| -> <span class="content-redacted" data-original="text">████</span>
+      html = html.replace(/\|\|([^|]+)\|\|/g, (match, content) => {
+        const bars = '█'.repeat(Math.min(content.length, 20)); // Cap at 20 chars for display
+        return `<span class="content-redacted" data-original="${escapeAttr(content)}">${bars}</span>`;
+      });
+
+      // Bold: **text** -> <strong class="content-bold">text</strong>
+      html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="content-bold">$1</strong>');
+
+      // Italic: *text* -> <em class="content-italic">text</em>
+      // Negative lookbehind/ahead to avoid matching **text**
+      html = html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="content-italic">$1</em>');
+
+      // Underline: <u>text</u> -> <span class="content-underline">text</span>
+      html = html.replace(/<u>([^<]+)<\/u>/g, '<span class="content-underline">$1</span>');
+
+      // Convert newlines to <br>
+      html = html.replace(/\n/g, '<br>');
+
+      return html;
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Tab management
+    function createTab(id, name) {
+      const tab = document.createElement('button');
+      tab.className = 'tab';
+      tab.role = 'tab';
+      tab.id = `tab-${id}`;
+      tab.setAttribute('aria-selected', 'false');
+      tab.setAttribute('aria-controls', `panel-${id}`);
+      tab.innerHTML = `
+        <span class="tab-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+        <span class="tab-close" aria-label="Close ${escapeHtml(name)}">&times;</span>
+      `;
+      tab.addEventListener('click', (e) => {
+        if (e.target.classList.contains('tab-close')) {
+          closeTab(id);
+        } else {
+          activateTab(id);
+        }
+      });
+      return tab;
+    }
+
+    function activateTab(id) {
+      // Update tabs
+      tabBar.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.id === `tab-${id}`);
+        t.setAttribute('aria-selected', t.id === `tab-${id}`);
+      });
+      activeTabId = id;
+      renderContent(id);
+    }
+
+    function closeTab(id) {
+      files.delete(id);
+      const tab = document.getElementById(`tab-${id}`);
+      if (tab) tab.remove();
+
+      if (activeTabId === id) {
+        const remainingTab = tabBar.querySelector('.tab');
+        if (remainingTab) {
+          activateTab(remainingTab.id.replace('tab-', ''));
+        } else {
+          activeTabId = null;
+          showEmptyState();
+        }
+      }
+    }
+
+    function showEmptyState() {
+      contentArea.innerHTML = '';
+      contentArea.appendChild(emptyState);
+      emptyState.style.display = 'block';
+    }
+
+    function renderContent(id) {
+      const file = files.get(id);
+      if (!file) return showEmptyState();
+
+      emptyState.style.display = 'none';
+      contentArea.innerHTML = `<div class="file-content" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}">${file.parsedHTML}</div>`;
+
+      // Add click handlers for redacted text
+      contentArea.querySelectorAll('.content-redacted').forEach(el => {
+        el.addEventListener('click', () => {
+          el.classList.toggle('revealed');
+          if (el.classList.contains('revealed')) {
+            el.textContent = el.dataset.original;
+          } else {
+            el.textContent = '█'.repeat(Math.min(el.dataset.original.length, 20));
+          }
+        });
+        // Also reveal on hover (optional - can remove if not wanted)
+        el.addEventListener('mouseenter', () => {
+          if (!el.classList.contains('revealed')) {
+            el.textContent = el.dataset.original;
+            el.style.background = 'rgba(0,0,0,0.1)';
+            el.style.color = '#000';
+          }
+        });
+        el.addEventListener('mouseleave', () => {
+          if (!el.classList.contains('revealed')) {
+            el.textContent = '█'.repeat(Math.min(el.dataset.original.length, 20));
+            el.style.background = '#000';
+            el.style.color = '#000';
+          }
+        });
+      });
+    }
+
+    // File handling
+    fileInput.addEventListener('change', (e) => {
+      const fileList = Array.from(e.target.files);
+      fileList.forEach(file => loadFile(file));
+      fileInput.value = ''; // Allow re-selecting same file
+    });
+
+    function loadFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        const id = nextId++;
+        const parsedHTML = parseContent(text);
+        files.set(id, { name: file.name, content: text, parsedHTML });
+        const tab = createTab(id, file.name);
+        tabBar.appendChild(tab);
+        activateTab(id);
+      };
+      reader.readAsText(file);
+    }
+
+    // Drag and drop
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      document.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      document.addEventListener(eventName, () => document.body.classList.add('drag-over'), false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      document.addEventListener(eventName, () => document.body.classList.remove('drag-over'), false);
+    });
+
+    document.addEventListener('drop', (e) => {
+      const fileList = Array.from(e.dataTransfer.files).filter(f => f.type === 'text/plain' || f.name.endsWith('.txt'));
+      fileList.forEach(file => loadFile(file));
+    }, false);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+        e.preventDefault();
+        fileInput.click();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'w') {
+        e.preventDefault();
+        if (activeTabId) closeTab(activeTabId);
+      }
+      // Tab switching with Ctrl+Tab / Ctrl+Shift+Tab
+      if (e.ctrlKey && e.key === 'Tab') {
+        e.preventDefault();
+        const tabs = Array.from(tabBar.querySelectorAll('.tab'));
+        if (tabs.length === 0) return;
+        const currentIndex = tabs.findIndex(t => t.id === `tab-${activeTabId}`);
+        const nextIndex = e.shiftKey
+          ? (currentIndex - 1 + tabs.length) % tabs.length
+          : (currentIndex + 1) % tabs.length;
+        activateTab(tabs[nextIndex].id.replace('tab-', ''));
+      }
+    });
+  </script>
+</body>
+</html>
