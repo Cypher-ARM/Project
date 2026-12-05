@@ -157,7 +157,7 @@
     .btn-icon svg { width: 18px; height: 18px; }
     .file-input { display: none; }
 
-    /* Tab Bar */
+    /* Tab Bar - Fixed: tab is div with role="tab", close is separate button */
     .tab-bar {
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
@@ -189,6 +189,7 @@
       transition: color var(--transition), background var(--transition);
       min-width: 0;
     }
+    .tab[role="tab"] { }
     .tab::before {
       content: '';
       position: absolute;
@@ -202,14 +203,14 @@
     }
     .tab:hover { color: var(--text); background: var(--bg-hover); }
     .tab:hover::before { transform: scaleX(0.3); }
-    .tab.active {
+    .tab[aria-selected="true"] {
       color: var(--accent);
       background: var(--bg);
       border-color: var(--border);
       border-bottom-color: var(--bg);
       z-index: 1;
     }
-    .tab.active::before { transform: scaleX(1); }
+    .tab[aria-selected="true"]::before { transform: scaleX(1); }
     .tab.dragging { opacity: 0.4; pointer-events: none; }
     .tab-name { overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
     .tab-close {
@@ -223,18 +224,13 @@
       line-height: 1;
       flex-shrink: 0;
       transition: background var(--transition), color var(--transition);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
     }
     .tab-close:hover { background: var(--bg-hover); color: var(--danger); }
     .tab-close:focus-visible { outline-offset: -2px; }
-    .tab-dirty .tab-name::after {
-      content: '';
-      display: inline-block;
-      width: 6px; height: 6px;
-      margin-left: 6px;
-      border-radius: 50%;
-      background: var(--warning);
-      flex-shrink: 0;
-    }
     .tab-embedded .tab-name::before {
       content: '';
       display: inline-block;
@@ -244,6 +240,7 @@
       background: var(--success);
       flex-shrink: 0;
     }
+    .tab-reopen { display: none; } /* Hidden by default, shown for closed embedded tabs */
 
     /* Main Content */
     main { padding: 20px 16px; max-width: 1000px; margin: 0 auto; }
@@ -301,7 +298,7 @@
       position: relative;
       display: inline-block;
       background: var(--text);
-      color: var(--text);
+      color: transparent;
       border-radius: var(--radius-sm);
       padding: 0 6px;
       margin: 0 -2px;
@@ -317,6 +314,7 @@
     }
     .content-redacted::before {
       content: '▉▉▉▉';
+      color: var(--text);
       letter-spacing: -0.5ch;
     }
     .content-redacted:focus-visible {
@@ -331,15 +329,8 @@
       padding: 0 8px;
       min-width: auto;
     }
-    .content-redacted.revealed::before { content: attr(data-original); letter-spacing: normal; }
+    .content-redacted.revealed::before { content: attr(data-original); color: inherit; letter-spacing: normal; }
     .content-redacted:hover:not(.revealed) { opacity: 0.8; }
-    .content-redacted[data-warning]::after {
-      content: '⚠';
-      position: absolute;
-      top: -8px; right: -8px;
-      font-size: 0.625rem;
-      opacity: 0.6;
-    }
 
     /* Empty State */
     .empty-state {
@@ -496,27 +487,6 @@
     .drag-overlay svg { width: 48px; height: 48px; color: var(--accent); margin-bottom: 16px; }
     .drag-overlay p { margin: 0; font-size: 1rem; font-weight: 500; color: var(--text-secondary); }
 
-    /* Loading Indicator */
-    .loading-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      font-size: 0.8125rem;
-      color: var(--text-muted);
-    }
-    .spinner {
-      width: 16px; height: 16px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
     /* Error Banner */
     .error-banner {
       display: flex;
@@ -549,6 +519,38 @@
     }
     .redaction-disclaimer svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; color: var(--warning); }
     .redaction-disclaimer strong { color: var(--text-secondary); }
+
+    /* Closed Embedded Files Panel */
+    .closed-embedded-panel {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 1000;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 12px;
+      min-width: 200px;
+      max-width: 300px;
+    }
+    .closed-embedded-panel.hidden { display: none; }
+    .closed-embedded-panel h4 { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+    .closed-embedded-list { display: flex; flex-direction: column; gap: 4px; }
+    .closed-embedded-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .closed-embedded-item:hover { background: var(--bg-hover); }
+    .closed-embedded-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .closed-embedded-item svg { width: 14px; height: 14px; color: var(--success); flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -635,6 +637,12 @@
     </div>
   </div>
 
+  <!-- Closed Embedded Files Panel -->
+  <div class="closed-embedded-panel hidden" id="closed-embedded-panel" role="region" aria-label="Closed embedded files">
+    <h4>Closed Embedded Files</h4>
+    <div class="closed-embedded-list" id="closed-embedded-list"></div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
@@ -662,11 +670,10 @@
     // STATE
     // ============================================================================
     const files = new Map(); // id -> FileRecord
+    const embeddedRegistry = new Map(); // embeddedId -> { entry, record } for restorable closed tabs
     let activeTabId = null;
     let nextUserId = 1;
     let dragTabId = null;
-    let isParsing = false;
-    const parseQueue = [];
 
     // FileRecord: { id, name, content, parsedHTML, source: 'user' | 'embedded', dirty: boolean, error?: string }
 
@@ -685,6 +692,8 @@
     const legendClose = document.getElementById('legend-close');
     const dragOverlay = document.getElementById('drag-overlay');
     const toastContainer = document.getElementById('toast-container');
+    const closedEmbeddedPanel = document.getElementById('closed-embedded-panel');
+    const closedEmbeddedList = document.getElementById('closed-embedded-list');
 
     // ============================================================================
     // UTILITIES
@@ -741,7 +750,8 @@
     // THEME
     // ============================================================================
     function initTheme() {
-      const saved = localStorage.getItem('theme');
+      let saved;
+      try { saved = localStorage.getItem('theme'); } catch (_) { /* ignore */ }
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const theme = saved || (prefersDark ? 'dark' : 'light');
       document.documentElement.setAttribute('data-theme', theme);
@@ -755,7 +765,7 @@
       const current = document.documentElement.getAttribute('data-theme');
       const next = current === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
+      try { localStorage.setItem('theme', next); } catch (_) { /* ignore localStorage errors (e.g., data: URLs) */ }
       updateThemeIcons(next);
       showToast(`Switched to ${next} mode`, 'info');
     }
@@ -771,21 +781,19 @@
     legendModal.addEventListener('click', (e) => { if (e.target === legendModal) closeLegend(); });
 
     // ============================================================================
-    // SYNTAX PARSING (SECURE, NO XSS, O(n) PERFORMANCE)
+    // SYNTAX PARSING (SECURE, NO XSS, HANDLES NESTED FORMATTING)
     // ============================================================================
     // Strategy:
     // 1. Extract redacted sections from ORIGINAL text (preserves original for reveal)
     // 2. Escape all HTML
-    // 3. Single-pass regex for bold, italic, underline, and redacted placeholders
+    // 3. Parse formatting with recursive descent parser (handles arbitrary nesting)
     // 4. Convert newlines to <br>
-    // This ensures no XSS, handles redacted content correctly, and is fast for large files.
     function parseContent(text) {
       if (!text) return '';
 
       const redactedStore = [];
 
       // Stage 1: Extract redacted from ORIGINAL text (before escaping)
-      // Use null char as delimiter - won't appear in normal text
       let html = text.replace(/\|\|([^|]+?)\|\|/g, (match, content) => {
         const idx = redactedStore.length;
         redactedStore.push(content);
@@ -795,26 +803,75 @@
       // Stage 2: Escape HTML (placeholders are safe - only alphanumeric + underscore)
       html = escapeHtml(html);
 
-      // Stage 3: Single-pass regex for all formatting types
-      // Order in regex: redacted placeholder | bold | italic | underline
-      const replaceFn = (match, red, bold, italic, underline) => {
-        if (red) {
-          const idx = parseInt(red.slice(5, -1), 10);
-          const content = redactedStore[idx];
-          const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(content.length / 4))));
-          const escaped = escapeAttr(content);
-          return '<span class="content-redacted" tabindex="0" role="button" aria-label="Redacted text, press Enter or Space to reveal" data-original="' + escaped + '">' + preview + '</span>';
-        }
-        if (bold) return '<strong class="content-bold">' + bold + '</strong>';
-        if (italic) return '<em class="content-italic">' + italic + '</em>';
-        if (underline) return '<span class="content-underline">' + underline + '</span>';
-        return match;
-      };
+      // Stage 3: Parse formatting with recursive descent parser
+      // Handles arbitrary nesting: **bold *italic* bold**, *italic **bold** italic*,
+      // <u>underline **bold** underline</u>, ||redacted **bold** *italic* <u>underline</u>||
+      function parseFormatting(text) {
+        let result = '';
+        let i = 0;
 
-      html = html.replace(
-        /(\u0000RED_\d+\u0000)|\*\*([^*]+)\*\*|(?<!\*)\*([^*]+)\*(?!\*)|&lt;u&gt;([^&]+)&lt;\/u&gt;/g,
-        replaceFn
-      );
+        while (i < text.length) {
+          // Redacted placeholder: \u0000RED_N\u0000
+          if (text.startsWith('\u0000RED_', i)) {
+            const end = text.indexOf('\u0000', i + 6);
+            if (end !== -1) {
+              const idx = parseInt(text.slice(i + 5, end), 10);
+              const content = redactedStore[idx];
+              if (content !== undefined) {
+                const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(content.length / 4))));
+                const escaped = escapeAttr(content);
+                result += '<span class="content-redacted" tabindex="0" role="button" aria-label="Redacted text, press Enter or Space to reveal" data-original="' + escaped + '">' + preview + '</span>';
+              }
+              i = end + 1;
+              continue;
+            }
+          }
+
+          // Underline: &lt;u&gt;...&lt;/u&gt; (escaped HTML entities)
+          if (text.startsWith('&lt;u&gt;', i)) {
+            const endTag = text.indexOf('&lt;/u&gt;', i + 9);
+            if (endTag !== -1) {
+              const innerContent = text.slice(i + 9, endTag);
+              const parsedInner = parseFormatting(innerContent);
+              result += '<span class="content-underline">' + parsedInner + '</span>';
+              i = endTag + 10; // &lt;/u&gt; is 10 chars
+              continue;
+            }
+          }
+
+          // Bold: **...**
+          if (text.startsWith('**', i)) {
+            const endBold = text.indexOf('**', i + 2);
+            if (endBold !== -1) {
+              const innerContent = text.slice(i + 2, endBold);
+              const parsedInner = parseFormatting(innerContent);
+              result += '<strong class="content-bold">' + parsedInner + '</strong>';
+              i = endBold + 2;
+              continue;
+            }
+          }
+
+          // Italic: *...* (not **)
+          if (text[i] === '*' && (i + 1 >= text.length || text[i + 1] !== '*')) {
+            const endItalic = text.indexOf('*', i + 1);
+            if (endItalic !== -1 && (endItalic + 1 >= text.length || text[endItalic + 1] !== '*')) {
+              const innerContent = text.slice(i + 1, endItalic);
+              const parsedInner = parseFormatting(innerContent);
+              result += '<em class="content-italic">' + parsedInner + '</em>';
+              i = endItalic + 1;
+              continue;
+            }
+          }
+
+          // Regular character
+          result += text[i];
+          i++;
+        }
+
+        return result;
+      }
+
+      html = parseFormatting(html);
 
       // Stage 4: Convert newlines to <br>
       html = html.replace(/\n/g, '<br>');
@@ -827,12 +884,10 @@
     // ============================================================================
     function setupRedactedElements(container) {
       container.querySelectorAll('.content-redacted').forEach(el => {
-        // Click to toggle
         el.addEventListener('click', (e) => {
           e.preventDefault();
           toggleRedacted(el);
         });
-        // Keyboard: Enter/Space to toggle
         el.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -844,6 +899,13 @@
 
     function toggleRedacted(el) {
       const isRevealed = el.classList.toggle('revealed');
+      if (isRevealed) {
+        el.textContent = el.dataset.original;
+      } else {
+        // Regenerate preview from original length
+        const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(el.dataset.original.length / 4))));
+        el.textContent = preview;
+      }
       el.setAttribute('aria-label', isRevealed
         ? 'Revealed text, press Enter or Space to hide'
         : 'Redacted text, press Enter or Space to reveal');
@@ -854,7 +916,7 @@
     // TAB MANAGEMENT
     // ============================================================================
     function createTab(record) {
-      const tab = document.createElement('button');
+      const tab = document.createElement('div');
       tab.className = 'tab';
       tab.role = 'tab';
       tab.id = `tab-${record.id}`;
@@ -862,28 +924,41 @@
       tab.setAttribute('aria-controls', `panel-${record.id}`);
       tab.draggable = true;
       tab.dataset.source = record.source;
+      tab.dataset.fileId = record.id;
 
       const badge = record.source === 'embedded' ? 'tab-embedded' : 'tab-user';
       tab.classList.add(badge);
 
       tab.innerHTML = `
         <span class="tab-name" title="${escapeHtml(record.name)}">${escapeHtml(record.name)}</span>
-        <button class="tab-close" aria-label="Close ${escapeHtml(record.name)}" type="button">&times;</button>
+        <button class="tab-close" aria-label="Close ${escapeHtml(record.name)}" type="button" tabindex="-1">&times;</button>
       `;
 
-      // Click handlers
+      // Click on tab name/body activates tab
       tab.addEventListener('click', (e) => {
-        if (e.target.classList.contains('tab-close')) {
-          e.stopPropagation();
-          closeTab(record.id);
-        } else {
-          activateTab(record.id);
-        }
+        if (e.target.classList.contains('tab-close')) return;
+        activateTab(record.id);
       });
+
+      // Close button
+      tab.querySelector('.tab-close').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTab(record.id);
+      });
+
       // Middle click to close
       tab.addEventListener('auxclick', (e) => {
         if (e.button === 1) { e.preventDefault(); closeTab(record.id); }
       });
+
+      // Keyboard activation
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateTab(record.id);
+        }
+      });
+
       // Drag to reorder
       tab.addEventListener('dragstart', (e) => {
         dragTabId = record.id;
@@ -932,7 +1007,6 @@
       });
       activeTabId = id;
       renderContent(id);
-      // Scroll tab into view
       const activeTab = document.getElementById(`tab-${id}`);
       if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
@@ -940,6 +1014,12 @@
     function closeTab(id) {
       const record = files.get(id);
       if (!record) return;
+
+      // If embedded, keep in registry for restoration
+      if (record.source === 'embedded') {
+        // Don't delete from registry - it's already there
+        // Just remove from active files
+      }
 
       files.delete(id);
       const tab = document.getElementById(`tab-${id}`);
@@ -950,8 +1030,8 @@
         if (remainingTab) activateTab(remainingTab.id.replace('tab-', ''));
         else { activeTabId = null; showEmptyState(); }
       }
-      // If we closed an embedded file, it's gone for this session (user can't re-add without reload)
-      // This is intentional - embedded files are part of the HTML bundle.
+
+      updateClosedEmbeddedPanel();
     }
 
     function showEmptyState() {
@@ -1005,6 +1085,54 @@
       setupRedactedElements(contentArea);
     }
 
+    function updateClosedEmbeddedPanel() {
+      const closedItems = [];
+      for (const [eid, { entry, record }] of embeddedRegistry) {
+        // Check if this embedded file is currently open
+        const isOpen = files.has(record.id);
+        if (!isOpen) {
+          closedItems.push({ eid, entry, record });
+        }
+      }
+
+      if (closedItems.length === 0) {
+        closedEmbeddedPanel.classList.add('hidden');
+        return;
+      }
+
+      closedEmbeddedPanel.classList.remove('hidden');
+      closedEmbeddedList.innerHTML = closedItems.map(({ eid, entry }) => `
+        <button class="closed-embedded-item" data-eid="${eid}" tabindex="0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</span>
+        </button>
+      `).join('');
+
+      // Add click handlers
+      closedEmbeddedList.querySelectorAll('.closed-embedded-item').forEach(btn => {
+        btn.addEventListener('click', () => reopenEmbedded(btn.dataset.eid));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            reopenEmbedded(btn.dataset.eid);
+          }
+        });
+      });
+    }
+
+    function reopenEmbedded(eid) {
+      const { entry, record } = embeddedRegistry.get(eid);
+      if (!record) return;
+
+      // Re-add to active files
+      files.set(record.id, record);
+      const tab = createTab(record);
+      tabBar.appendChild(tab);
+      activateTab(record.id);
+      showToast(`Reopened "${entry.name}"`, 'success');
+      updateClosedEmbeddedPanel();
+    }
+
     // ============================================================================
     // FILE LOADING
     // ============================================================================
@@ -1046,7 +1174,6 @@
           if (existing.source === 'user' && existing.name === file.name) {
             const newName = file.name.replace(/(\.[^.]+)?$/, ` (${Date.now()})$1`);
             showToast(`Duplicate filename. Opened as "${newName}"`, 'warning');
-            // Create a new File object with modified name
             const renamedFile = new File([file], newName, { type: file.type });
             file = renamedFile;
             break;
@@ -1061,10 +1188,18 @@
         const parsedHTML = parseContent(text);
         const record = { id, name: file.name, content: text, parsedHTML, source, dirty: false };
         files.set(id, record);
+
+        // If embedded, register in registry for restoration
+        if (source === 'embedded') {
+          const embeddedId = file.name; // Use filename as key
+          embeddedRegistry.set(embeddedId, { entry: { id: embeddedId, name: file.name }, record });
+        }
+
         const tab = createTab(record);
         tabBar.appendChild(tab);
         activateTab(id);
         if (source === 'user') showToast(`Opened "${file.name}"`, 'success');
+        updateClosedEmbeddedPanel();
       };
       reader.onerror = () => {
         showToast(`Failed to read "${file.name}"`, 'error');
@@ -1088,13 +1223,14 @@
           dirty: false
         };
         files.set(record.id, record);
+        embeddedRegistry.set(entry.id, { entry, record });
         const tab = createTab(record);
         tabBar.appendChild(tab);
       }
-      // Activate first embedded tab if any, otherwise first user tab
       const firstTab = tabBar.querySelector('.tab');
       if (firstTab) activateTab(firstTab.id.replace('tab-', ''));
       else showEmptyState();
+      updateClosedEmbeddedPanel();
     }
 
     // ============================================================================
@@ -1125,7 +1261,6 @@
     // ============================================================================
     function setupKeyboardShortcuts() {
       document.addEventListener('keydown', (e) => {
-        // Don't trigger shortcuts when typing in inputs
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
 
         const isMac = navigator.platform.includes('Mac');
@@ -1134,10 +1269,9 @@
         if (mod && e.key === 'o') { e.preventDefault(); fileInput.click(); }
         if (mod && e.key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
         if (mod && e.shiftKey && e.key === 'T') { e.preventDefault(); toggleTheme(); }
-        if (mod && e.shiftKey && e.key === '/') { e.preventDefault(); openLegend(); }
+        if (mod && e.shiftKey && (e.key === '/' || e.key === '?')) { e.preventDefault(); openLegend(); }
         if (e.key === 'Escape') { closeLegend(); }
 
-        // Ctrl+Tab / Ctrl+Shift+Tab - only if not in a text field
         if (mod && e.key === 'Tab' && !e.altKey) {
           e.preventDefault();
           const tabs = Array.from(tabBar.querySelectorAll('.tab'));
@@ -1150,7 +1284,6 @@
           activateTab(tabs[nextIndex].id.replace('tab-', ''));
         }
 
-        // Ctrl+1..9 for direct tab access
         if (mod && !e.shiftKey && e.key >= '1' && e.key <= '9') {
           e.preventDefault();
           const tabs = Array.from(tabBar.querySelectorAll('.tab'));
@@ -1178,14 +1311,12 @@
       loadEmbeddedFiles();
     }
 
-    // Start
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', init);
     } else {
       init();
     }
 
-    // Expose closeTab globally for error banner button
     window.closeTab = closeTab;
   </script>
 </body>
