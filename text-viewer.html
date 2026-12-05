@@ -6,122 +6,304 @@
   <title>Text File Viewer</title>
   <style>
     * { box-sizing: border-box; }
+    :root {
+      --bg: #f5f5f5;
+      --bg-panel: #fff;
+      --bg-hover: #f0f0f0;
+      --border: #ddd;
+      --text: #333;
+      --text-muted: #999;
+      --accent: #0066cc;
+      --accent-hover: #0055aa;
+      --redact-bg: #000;
+      --redact-hover: #333;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #1a1a2e;
+        --bg-panel: #16213e;
+        --bg-hover: #1f2a4a;
+        --border: #2a3a5e;
+        --text: #eaeaea;
+        --text-muted: #8899bb;
+        --accent: #4da6ff;
+        --accent-hover: #6db3ff;
+        --redact-bg: #000;
+        --redact-hover: #333;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      }
+    }
+    [data-theme="light"] {
+      --bg: #f5f5f5;
+      --bg-panel: #fff;
+      --bg-hover: #f0f0f0;
+      --border: #ddd;
+      --text: #333;
+      --text-muted: #999;
+      --accent: #0066cc;
+      --accent-hover: #0055aa;
+    }
+    [data-theme="dark"] {
+      --bg: #1a1a2e;
+      --bg-panel: #16213e;
+      --bg-hover: #1f2a4a;
+      --border: #2a3a5e;
+      --text: #eaeaea;
+      --text-muted: #8899bb;
+      --accent: #4da6ff;
+      --accent-hover: #6db3ff;
+    }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
     }
     header {
-      background: #fff;
-      border-bottom: 1px solid #ddd;
-      padding: 12px 20px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
       display: flex;
-      gap: 16px;
+      gap: 12px;
       align-items: center;
+      flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 100;
+      box-shadow: var(--shadow);
     }
-    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; color: #333; }
-    .file-input { display: none; }
+    h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .header-spacer { flex: 1; min-width: 120px; }
     .btn {
-      padding: 8px 16px;
-      border: 1px solid #ccc;
-      background: #fff;
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.875rem;
-      transition: background 0.15s, border-color 0.15s;
+      font-size: 0.8125rem;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .btn:hover { background: #f0f0f0; border-color: #bbb; }
-    .btn:active { background: #e8e8e8; }
-    .btn-primary { background: #0066cc; color: #fff; border-color: #0066cc; }
-    .btn-primary:hover { background: #0055aa; border-color: #0055aa; }
+    .btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+    .file-input { display: none; }
     .tab-bar {
-      background: #fff;
-      border-bottom: 1px solid #ddd;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
       display: flex;
+      gap: 2px;
+      padding: 0 8px;
       overflow-x: auto;
-      padding: 0 12px;
+      min-height: 38px;
+      align-items: stretch;
     }
     .tab {
-      padding: 10px 16px;
+      padding: 0 14px;
       cursor: pointer;
       white-space: nowrap;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      font-size: 0.875rem;
-      color: #666;
-      transition: color 0.15s, border-color 0.15s;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      border-radius: 6px 6px 0 0;
+      margin-bottom: -1px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      transition: color 0.15s, background 0.15s;
+      min-height: 36px;
     }
-    .tab:hover { color: #333; }
-    .tab.active { color: #0066cc; border-bottom-color: #0066cc; font-weight: 500; }
+    .tab:hover { color: var(--text); background: var(--bg-hover); }
+    .tab.active {
+      color: var(--accent);
+      background: var(--bg);
+      border-color: var(--border);
+      border-bottom-color: var(--bg);
+      font-weight: 500;
+      z-index: 1;
+    }
+    .tab.dragging { opacity: 0.5; }
+    .tab-name { overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
     .tab-close {
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 50%;
-      color: #999;
-      font-size: 12px;
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-size: 14px;
       line-height: 1;
+      flex-shrink: 0;
     }
-    .tab-close:hover { background: #f0f0f0; color: #333; }
-    main { padding: 20px; max-width: 900px; margin: 0 auto; }
+    .tab-close:hover { background: var(--bg-hover); color: var(--text); }
+    .tab-dirty::after {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    main { padding: 20px; max-width: 1000px; margin: 0 auto; }
+    .file-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .file-header h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--text-muted); }
+    .file-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 16px; }
     .file-content {
-      background: #fff;
-      border: 1px solid #ddd;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 24px;
       line-height: 1.7;
       font-size: 1rem;
       white-space: pre-wrap;
       word-wrap: break-word;
+      box-shadow: var(--shadow);
     }
     .file-content:empty::before {
-      content: 'No file loaded. Click "Open File(s)" to get started.';
-      color: #999;
+      content: 'File is empty.';
+      color: var(--text-muted);
     }
-    /* Syntax highlighting */
     .content-bold { font-weight: 700; }
     .content-italic { font-style: italic; }
-    .content-underline { text-decoration: underline; text-underline-offset: 2px; }
+    .content-underline { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--accent); }
     .content-redacted {
-      background: #000;
-      color: #000;
+      background: var(--redact-bg);
+      color: var(--redact-bg);
       border-radius: 3px;
       padding: 0 4px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
       user-select: none;
       display: inline-block;
+      position: relative;
+    }
+    .content-redacted::before {
+      content: attr(data-preview);
+      position: absolute;
+      left: 0; right: 0; top: 0; bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
     }
     .content-redacted.revealed {
       background: transparent;
-      color: inherit;
+      color: var(--accent);
+      font-weight: 500;
     }
-    .content-redacted:hover:not(.revealed) { background: #333; }
-    .empty-state { text-align: center; color: #999; padding: 60px 20px; }
-    .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+    .content-redacted.revealed::before { content: attr(data-original); }
+    .content-redacted:hover:not(.revealed) { background: var(--redact-hover); }
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 80px 20px;
+    }
+    .empty-state svg { width: 80px; height: 80px; margin-bottom: 20px; opacity: 0.4; }
+    .empty-state h3 { margin: 0 0 8px; font-size: 1.25rem; color: var(--text); }
+    .empty-state p { margin: 0 0 24px; font-size: 0.9375rem; }
+    .empty-state kbd {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+    }
+    .legend-btn { margin-left: auto; }
+    .legend-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s, visibility 0.2s;
+    }
+    .legend-modal.open { opacity: 1; visibility: visible; }
+    .legend-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+    .legend-modal.open .legend-panel { transform: scale(1); }
+    .legend-panel h3 { margin: 0 0 16px; font-size: 1rem; }
+    .legend-list { display: grid; gap: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 12px; padding: 10px; background: var(--bg); border-radius: 6px; }
+    .legend-item code { background: var(--bg-panel); border: 1px solid var(--border); padding: 2px 8px; border-radius: 4px; font-size: 0.875rem; }
+    .legend-item span { flex: 1; font-size: 0.875rem; color: var(--text-muted); }
+    .legend-close { margin-top: 20px; width: 100%; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      z-index: 1100;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
     @media (max-width: 600px) {
-      header { flex-wrap: wrap; gap: 12px; }
-      .tab-bar { padding: 0 8px; }
-      .tab { padding: 10px 12px; }
+      header { padding: 8px 12px; gap: 8px; }
+      h1 { font-size: 1rem; }
+      .tab { padding: 0 10px; min-height: 34px; }
+      .tab-name { max-width: 120px; }
       main { padding: 12px; }
       .file-content { padding: 16px; font-size: 0.9375rem; }
+      .file-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .legend-btn { margin-left: 0; }
     }
   </style>
 </head>
 <body>
   <header>
     <h1>Text File Viewer</h1>
-    <label class="btn" for="file-input">Open File(s)</label>
+    <div class="header-spacer"></div>
+    <label class="btn" for="file-input" title="Ctrl+O">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Open Files</span>
+    </label>
     <input type="file" id="file-input" class="file-input" accept=".txt,text/plain" multiple>
+    <button class="btn btn-icon" id="theme-toggle" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme">
+      <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <button class="btn btn-icon legend-btn" id="legend-btn" title="Syntax legend (Ctrl+/)" aria-label="Syntax legend">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+    </button>
   </header>
   <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Open files"></div>
   <main>
@@ -130,70 +312,123 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
         </svg>
-        <p>No files open. Click <strong>Open File(s)</strong> to load text files.</p>
+        <h3>No files open</h3>
+        <p>Click <kbd>Open Files</kbd> or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to load text files.<br>Drag &amp; drop <code>.txt</code> files anywhere on the page.</p>
       </div>
     </div>
   </main>
 
+  <!-- Legend Modal -->
+  <div class="legend-modal" id="legend-modal" role="dialog" aria-modal="true" aria-labelledby="legend-title">
+    <div class="legend-panel">
+      <h3 id="legend-title">Syntax Reference</h3>
+      <div class="legend-list">
+        <div class="legend-item"><code>**text**</code><span>Bold</span></div>
+        <div class="legend-item"><code>*text*</code><span>Italic</span></div>
+        <div class="legend-item"><code>&lt;u&gt;text&lt;/u&gt;</code><span>Underline</span></div>
+        <div class="legend-item"><code>||text||</code><span>Redacted (click to reveal, hover to peek)</span></div>
+      </div>
+      <div class="legend-list" style="margin-top: 16px;">
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>O</kbd><span>Open file(s)</span></div>
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>W</kbd><span>Close tab</span></div>
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Tab</kbd><span>Next tab</span></div>
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd><span>Previous tab</span></div>
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd><span>Toggle theme</span></div>
+        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>/</kbd><span>Show this legend</span></div>
+      </div>
+      <button class="btn btn-primary legend-close" id="legend-close">Close</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
-    // State
-    const files = new Map(); // id -> { name, content, parsedHTML }
+    // ===== State =====
+    const files = new Map(); // id -> { name, content, parsedHTML, dirty }
     let activeTabId = null;
     let nextId = 1;
+    let dragTabId = null;
 
-    // DOM
+    // ===== DOM =====
     const fileInput = document.getElementById('file-input');
     const tabBar = document.getElementById('tab-bar');
     const contentArea = document.getElementById('content-area');
     const emptyState = document.getElementById('empty-state');
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIconSun = document.getElementById('theme-icon-sun');
+    const themeIconMoon = document.getElementById('theme-icon-moon');
+    const legendBtn = document.getElementById('legend-btn');
+    const legendModal = document.getElementById('legend-modal');
+    const legendClose = document.getElementById('legend-close');
+    const toast = document.getElementById('toast');
 
-    // Syntax parsing
+    // ===== Theme =====
+    function initTheme() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+      updateThemeIcons(theme);
+    }
+    function updateThemeIcons(theme) {
+      themeIconSun.style.display = theme === 'dark' ? 'block' : 'none';
+      themeIconMoon.style.display = theme === 'light' ? 'block' : 'none';
+    }
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateThemeIcons(next);
+      showToast(`Switched to ${next} mode`);
+    }
+    themeToggle.addEventListener('click', toggleTheme);
+
+    // ===== Legend Modal =====
+    legendBtn.addEventListener('click', () => legendModal.classList.add('open'));
+    legendClose.addEventListener('click', () => legendModal.classList.remove('open'));
+    legendModal.addEventListener('click', (e) => { if (e.target === legendModal) legendModal.classList.remove('open'); });
+
+    // ===== Toast =====
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // ===== Syntax Parsing =====
     function parseContent(text) {
-      // Escape HTML first
       let html = escapeHtml(text);
 
-      // Parse in order: redacted -> bold -> italic -> underline
-      // Redacted: ||text|| -> <span class="content-redacted" data-original="text">████</span>
+      // Redacted: ||text|| -> <span class="content-redacted" data-original="..." data-preview="████">████</span>
       html = html.replace(/\|\|([^|]+)\|\|/g, (match, content) => {
-        const bars = '█'.repeat(Math.min(content.length, 20)); // Cap at 20 chars for display
-        return `<span class="content-redacted" data-original="${escapeAttr(content)}">${bars}</span>`;
+        const preview = '█'.repeat(Math.min(content.length, 30));
+        return `<span class="content-redacted" data-original="${escapeAttr(content)}" data-preview="${escapeAttr(preview)}">${preview}</span>`;
       });
 
-      // Bold: **text** -> <strong class="content-bold">text</strong>
+      // Bold: **text**
       html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="content-bold">$1</strong>');
 
-      // Italic: *text* -> <em class="content-italic">text</em>
-      // Negative lookbehind/ahead to avoid matching **text**
+      // Italic: *text* (not **)
       html = html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="content-italic">$1</em>');
 
-      // Underline: <u>text</u> -> <span class="content-underline">text</span>
+      // Underline: <u>text</u>
       html = html.replace(/<u>([^<]+)<\/u>/g, '<span class="content-underline">$1</span>');
 
-      // Convert newlines to <br>
+      // Newlines
       html = html.replace(/\n/g, '<br>');
 
       return html;
     }
-
     function escapeHtml(text) {
-      return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-
     function escapeAttr(text) {
-      return text
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    // Tab management
+    // ===== Tab Management =====
     function createTab(id, name) {
       const tab = document.createElement('button');
       tab.className = 'tab';
@@ -201,25 +436,53 @@
       tab.id = `tab-${id}`;
       tab.setAttribute('aria-selected', 'false');
       tab.setAttribute('aria-controls', `panel-${id}`);
-      tab.innerHTML = `
-        <span class="tab-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
-        <span class="tab-close" aria-label="Close ${escapeHtml(name)}">&times;</span>
-      `;
+      tab.draggable = true;
+      tab.innerHTML = `<span class="tab-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="tab-close" aria-label="Close ${escapeHtml(name)}">&times;</span>`;
+
       tab.addEventListener('click', (e) => {
-        if (e.target.classList.contains('tab-close')) {
-          closeTab(id);
-        } else {
-          activateTab(id);
+        if (e.target.classList.contains('tab-close')) closeTab(id);
+        else activateTab(id);
+      });
+      tab.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(id); }); // Middle click
+      tab.addEventListener('dragstart', (e) => {
+        dragTabId = id;
+        tab.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      tab.addEventListener('dragend', () => {
+        tab.classList.remove('dragging');
+        dragTabId = null;
+        tabBar.querySelectorAll('.tab').forEach(t => t.classList.remove('drag-over'));
+      });
+      tab.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (dragTabId && dragTabId !== id) {
+          tabBar.querySelectorAll('.tab').forEach(t => t.classList.remove('drag-over'));
+          tab.classList.add('drag-over');
         }
+      });
+      tab.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (dragTabId && dragTabId !== id) reorderTabs(dragTabId, id);
       });
       return tab;
     }
 
+    function reorderTabs(fromId, toId) {
+      const fromTab = document.getElementById(`tab-${fromId}`);
+      const toTab = document.getElementById(`tab-${toId}`);
+      const tabs = Array.from(tabBar.querySelectorAll('.tab'));
+      const fromIdx = tabs.indexOf(fromTab);
+      const toIdx = tabs.indexOf(toTab);
+      if (fromIdx < toIdx) tabBar.insertBefore(fromTab, toTab.nextSibling);
+      else tabBar.insertBefore(fromTab, toTab);
+    }
+
     function activateTab(id) {
-      // Update tabs
       tabBar.querySelectorAll('.tab').forEach(t => {
-        t.classList.toggle('active', t.id === `tab-${id}`);
-        t.setAttribute('aria-selected', t.id === `tab-${id}`);
+        const isActive = t.id === `tab-${id}`;
+        t.classList.toggle('active', isActive);
+        t.setAttribute('aria-selected', isActive);
       });
       activeTabId = id;
       renderContent(id);
@@ -232,12 +495,8 @@
 
       if (activeTabId === id) {
         const remainingTab = tabBar.querySelector('.tab');
-        if (remainingTab) {
-          activateTab(remainingTab.id.replace('tab-', ''));
-        } else {
-          activeTabId = null;
-          showEmptyState();
-        }
+        if (remainingTab) activateTab(remainingTab.id.replace('tab-', ''));
+        else { activeTabId = null; showEmptyState(); }
       }
     }
 
@@ -252,41 +511,49 @@
       if (!file) return showEmptyState();
 
       emptyState.style.display = 'none';
-      contentArea.innerHTML = `<div class="file-content" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}">${file.parsedHTML}</div>`;
+      const wordCount = file.content.trim() ? file.content.trim().split(/\s+/).length : 0;
+      const charCount = file.content.length;
+      contentArea.innerHTML = `
+        <div class="file-header">
+          <h2>${escapeHtml(file.name)}</h2>
+          <div class="file-meta">
+            <span>${charCount} chars</span>
+            <span>${wordCount} words</span>
+            <span>${file.content.split('\n').length} lines</span>
+          </div>
+        </div>
+        <div class="file-content" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}">${file.parsedHTML}</div>
+      `;
 
-      // Add click handlers for redacted text
+      // Redacted click/hover handlers
       contentArea.querySelectorAll('.content-redacted').forEach(el => {
+        let hoverRevealed = false;
         el.addEventListener('click', () => {
           el.classList.toggle('revealed');
-          if (el.classList.contains('revealed')) {
-            el.textContent = el.dataset.original;
-          } else {
-            el.textContent = '█'.repeat(Math.min(el.dataset.original.length, 20));
-          }
         });
-        // Also reveal on hover (optional - can remove if not wanted)
         el.addEventListener('mouseenter', () => {
           if (!el.classList.contains('revealed')) {
+            hoverRevealed = true;
             el.textContent = el.dataset.original;
             el.style.background = 'rgba(0,0,0,0.1)';
-            el.style.color = '#000';
+            el.style.color = 'inherit';
           }
         });
         el.addEventListener('mouseleave', () => {
-          if (!el.classList.contains('revealed')) {
-            el.textContent = '█'.repeat(Math.min(el.dataset.original.length, 20));
-            el.style.background = '#000';
-            el.style.color = '#000';
+          if (hoverRevealed && !el.classList.contains('revealed')) {
+            hoverRevealed = false;
+            el.textContent = el.dataset.preview;
+            el.style.background = '';
+            el.style.color = '';
           }
         });
       });
     }
 
-    // File handling
+    // ===== File Handling =====
     fileInput.addEventListener('change', (e) => {
-      const fileList = Array.from(e.target.files);
-      fileList.forEach(file => loadFile(file));
-      fileInput.value = ''; // Allow re-selecting same file
+      Array.from(e.target.files).forEach(file => loadFile(file));
+      fileInput.value = '';
     });
 
     function loadFile(file) {
@@ -295,7 +562,7 @@
         const text = e.target.result;
         const id = nextId++;
         const parsedHTML = parseContent(text);
-        files.set(id, { name: file.name, content: text, parsedHTML });
+        files.set(id, { name: file.name, content: text, parsedHTML, dirty: false });
         const tab = createTab(id, file.name);
         tabBar.appendChild(tab);
         activateTab(id);
@@ -303,39 +570,34 @@
       reader.readAsText(file);
     }
 
-    // Drag and drop
+    // Drag & drop
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-      document.addEventListener(eventName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }, false);
+      document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
     });
-
     ['dragenter', 'dragover'].forEach(eventName => {
       document.addEventListener(eventName, () => document.body.classList.add('drag-over'), false);
     });
-
     ['dragleave', 'drop'].forEach(eventName => {
       document.addEventListener(eventName, () => document.body.classList.remove('drag-over'), false);
     });
-
     document.addEventListener('drop', (e) => {
-      const fileList = Array.from(e.dataTransfer.files).filter(f => f.type === 'text/plain' || f.name.endsWith('.txt'));
-      fileList.forEach(file => loadFile(file));
+      Array.from(e.dataTransfer.files)
+        .filter(f => f.type === 'text/plain' || f.name.endsWith('.txt'))
+        .forEach(file => loadFile(file));
     }, false);
 
-    // Keyboard shortcuts
+    // ===== Keyboard Shortcuts =====
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
-        e.preventDefault();
-        fileInput.click();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'w') {
-        e.preventDefault();
-        if (activeTabId) closeTab(activeTabId);
-      }
-      // Tab switching with Ctrl+Tab / Ctrl+Shift+Tab
-      if (e.ctrlKey && e.key === 'Tab') {
+      const isMac = navigator.platform.includes('Mac');
+      const mod = isMac ? e.metaKey : e.ctrlKey;
+
+      if (mod && e.key === 'o') { e.preventDefault(); fileInput.click(); }
+      if (mod && e.key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
+      if (mod && e.shiftKey && e.key === 'T') { e.preventDefault(); toggleTheme(); }
+      if (mod && e.key === '/') { e.preventDefault(); legendModal.classList.add('open'); }
+      if (e.key === 'Escape') { legendModal.classList.remove('open'); }
+
+      if (mod && e.key === 'Tab') {
         e.preventDefault();
         const tabs = Array.from(tabBar.querySelectorAll('.tab'));
         if (tabs.length === 0) return;
@@ -345,7 +607,17 @@
           : (currentIndex + 1) % tabs.length;
         activateTab(tabs[nextIndex].id.replace('tab-', ''));
       }
+
+      // Number keys 1-9 for tabs
+      if (mod && !e.shiftKey && e.key >= '1' && e.key <= '9') {
+        const tabs = Array.from(tabBar.querySelectorAll('.tab'));
+        const idx = parseInt(e.key) - 1;
+        if (tabs[idx]) activateTab(tabs[idx].id.replace('tab-', ''));
+      }
     });
+
+    // ===== Init =====
+    initTheme();
   </script>
 </body>
 </html>
