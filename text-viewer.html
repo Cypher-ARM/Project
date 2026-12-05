@@ -316,7 +316,7 @@
       text-align: center;
     }
     .content-redacted::before {
-      content: '▉'.repeat(4);
+      content: '▉▉▉▉';
       letter-spacing: -0.5ch;
     }
     .content-redacted:focus-visible {
@@ -771,34 +771,52 @@
     legendModal.addEventListener('click', (e) => { if (e.target === legendModal) closeLegend(); });
 
     // ============================================================================
-    // SYNTAX PARSING (SECURE, NO XSS)
+    // SYNTAX PARSING (SECURE, NO XSS, O(n) PERFORMANCE)
     // ============================================================================
-    // Parsing order: escape HTML first, then apply formatting.
-    // This ensures no HTML injection from file content.
+    // Strategy:
+    // 1. Extract redacted sections from ORIGINAL text (preserves original for reveal)
+    // 2. Escape all HTML
+    // 3. Single-pass regex for bold, italic, underline, and redacted placeholders
+    // 4. Convert newlines to <br>
+    // This ensures no XSS, handles redacted content correctly, and is fast for large files.
     function parseContent(text) {
       if (!text) return '';
 
-      // Step 1: Escape all HTML
-      let html = escapeHtml(text);
+      const redactedStore = [];
 
-      // Step 2: Parse formatting on escaped text
-      // Redacted: ||text|| (must be first to avoid conflicts)
-      html = html.replace(/\|\|([^|]+?)\|\|/g, (match, content) => {
-        const escaped = escapeAttr(content);
-        const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(content.length / 4))));
-        return `<span class="content-redacted" tabindex="0" role="button" aria-label="Redacted text, press Enter or Space to reveal" data-original="${escaped}">${preview}</span>`;
+      // Stage 1: Extract redacted from ORIGINAL text (before escaping)
+      // Use null char as delimiter - won't appear in normal text
+      let html = text.replace(/\|\|([^|]+?)\|\|/g, (match, content) => {
+        const idx = redactedStore.length;
+        redactedStore.push(content);
+        return '\u0000RED_' + idx + '\u0000';
       });
 
-      // Bold: **text** (not inside other formatting)
-      html = html.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="content-bold">$1</strong>');
+      // Stage 2: Escape HTML (placeholders are safe - only alphanumeric + underscore)
+      html = escapeHtml(html);
 
-      // Italic: *text* (not **, not at word boundaries with punctuation)
-      html = html.replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em class="content-italic">$1</em>');
+      // Stage 3: Single-pass regex for all formatting types
+      // Order in regex: redacted placeholder | bold | italic | underline
+      const replaceFn = (match, red, bold, italic, underline) => {
+        if (red) {
+          const idx = parseInt(red.slice(5, -1), 10);
+          const content = redactedStore[idx];
+          const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(content.length / 4))));
+          const escaped = escapeAttr(content);
+          return '<span class="content-redacted" tabindex="0" role="button" aria-label="Redacted text, press Enter or Space to reveal" data-original="' + escaped + '">' + preview + '</span>';
+        }
+        if (bold) return '<strong class="content-bold">' + bold + '</strong>';
+        if (italic) return '<em class="content-italic">' + italic + '</em>';
+        if (underline) return '<span class="content-underline">' + underline + '</span>';
+        return match;
+      };
 
-      // Underline: <u>text</u> (matches the escaped &lt;u&gt;text&lt;/u&gt;)
-      html = html.replace(/&lt;u&gt;([^&]+?)&lt;\/u&gt;/g, '<span class="content-underline">$1</span>');
+      html = html.replace(
+        /(\u0000RED_\d+\u0000)|\*\*([^*]+)\*\*|(?<!\*)\*([^*]+)\*(?!\*)|&lt;u&gt;([^&]+)&lt;\/u&gt;/g,
+        replaceFn
+      );
 
-      // Step 3: Convert newlines to <br>
+      // Stage 4: Convert newlines to <br>
       html = html.replace(/\n/g, '<br>');
 
       return html;
