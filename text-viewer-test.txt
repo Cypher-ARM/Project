@@ -1,0 +1,128 @@
+# Text Viewer Test Suite
+## Comprehensive test cases for formatting, edge cases, and security
+
+### 1. Basic Formatting
+**Bold text** should be bold.
+*Italic text* should be italic.
+<u>Underlined text</u> should be underlined.
+||Redacted text|| should be redacted (click to reveal).
+
+### 2. Nested/Combined Formatting
+**Bold *italic* bold** - bold with italic inside.
+*Italic **bold** italic* - italic with bold inside.
+<u>Underlined **bold** text</u> - underline with bold.
+||Redacted **bold** *italic* <u>underline</u>|| - redacted hides everything.
+
+### 3. Edge Cases - Special Characters
+Symbols: !@#$%^&*()_+-=[]{}|;':",./<>?
+Unicode: 你好 🌍 café naïve résumé 中文 日本語 한국어
+Emoji: 😀 🎉 🚀 💯 ✨
+Quotes: "double quotes" 'single quotes' `backticks`
+HTML-like: <script>alert('xss')</script> <img src=x onerror=alert(1)>
+Entities: &amp; &lt; &gt; &quot; &#39;
+
+### 4. Edge Cases - Formatting Boundaries
+**Bold at start** and end **
+*Italic at start* and end *
+<u>Underline at start</u> and end </u>
+||Redacted at start|| and end ||
+
+Partial **bold not closed
+Partial *italic not closed
+Partial <u>underline not closed
+||Partial redacted not closed
+
+**Bold with *nested* asterisks** inside
+*Italic with **nested** asterisks* inside
+
+### 5. Edge Cases - Whitespace and Newlines
+**Bold
+across
+lines**
+
+*Italic
+across
+lines*
+
+<u>Underline
+across
+lines</u>
+
+||Redacted
+across
+lines||
+
+### 6. Edge Cases - Adjacent Formatting
+**Bold****Bold** (should be two separate bold)
+*Italic**Bold* (malformed - should handle gracefully)
+**Bold*Italic** (malformed)
+||Redacted||**Bold** (adjacent)
+
+### 7. Code-like Content
+```
+function test() {
+  const x = "**not bold**";
+  const y = "*not italic*";
+  const z = "<u>not underline</u>";
+  const w = "||not redacted||";
+  return x + y + z + w;
+}
+```
+
+Inline `code` with **bold** and *italic* markers.
+
+### 8. URLs and Email-like Text
+https://example.com/path?query=**bold**
+user@example.com
+**https://example.com** (bold URL)
+
+### 9. Very Long Redacted Text
+||This is a very long redacted text that should be truncated in the preview but fully revealed when clicked. It contains multiple words and should demonstrate the redaction behavior properly.||
+
+### 10. Empty and Minimal Content
+
+**a** *b* <u>c</u> ||d||
+
+### 11. Malformed/Edge Cases That Could Break Parsing
+**Bold with *asterisk* inside**
+*Italic with **asterisks** inside*
+<u>Underline with <u>nested</u> tags</u>
+||Redacted with ||nested|| pipes||
+
+### 12. Security Test - XSS Attempts
+<script>alert('XSS')</script>
+<img src=x onerror=alert('XSS')>
+<svg onload=alert('XSS')>
+javascript:alert('XSS')
+**<script>alert('XSS')</script>**
+*<img src=x onerror=alert('XSS')>*
+<u><svg onload=alert('XSS')></u>
+||<script>alert('XSS')</script>||
+
+### 13. Real-world Document Example
+# Project README
+
+**Project Name:** Text File Viewer
+*Version:* 1.0.0
+<u>Author:</u> Developer Team
+
+## Features
+- **Bold** text support
+- *Italic* text support
+- <u>Underline</u> text support
+- ||Redacted|| text support
+
+## Usage
+Open the HTML file in any modern browser. Drag and drop .txt files or use the **Open Files** button.
+
+## Security Notice
+||API_KEY=sk-1234567890abcdef||
+||DATABASE_PASSWORD=supersecret||
+These are visually redacted but **not securely removed**.
+
+## License
+MIT License - see LICENSE file for details.
+
+---
+
+*End of test file*

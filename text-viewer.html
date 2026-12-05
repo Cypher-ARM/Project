@@ -9,347 +9,670 @@
     :root {
       --bg: #f5f5f5;
       --bg-panel: #fff;
-      --bg-hover: #f0f0f0;
-      --border: #ddd;
-      --text: #333;
-      --text-muted: #999;
-      --accent: #0066cc;
-      --accent-hover: #0055aa;
-      --redact-bg: #000;
-      --redact-hover: #333;
-      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+      --bg-hover: #eef0f3;
+      --bg-active: #e0e4eb;
+      --border: #d0d5dd;
+      --border-strong: #98a2b3;
+      --text: #1d2939;
+      --text-secondary: #475467;
+      --text-muted: #667085;
+      --accent: #1a73e8;
+      --accent-hover: #155ab6;
+      --accent-light: #e8f0fe;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-light: #fef2f2;
+      --warning: #f59e0b;
+      --success: #16a34a;
+      --shadow-sm: 0 1px 2px rgba(16,24,40,0.05);
+      --shadow: 0 1px 3px rgba(16,24,40,0.1), 0 1px 2px rgba(16,24,40,0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(16,24,40,0.1), 0 4px 6px -2px rgba(16,24,40,0.05);
+      --radius-sm: 4px;
+      --radius: 6px;
+      --radius-lg: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+      --transition: 120ms ease;
+      --header-h: 52px;
+      --tab-h: 38px;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #1a1a2e;
-        --bg-panel: #16213e;
-        --bg-hover: #1f2a4a;
-        --border: #2a3a5e;
-        --text: #eaeaea;
-        --text-muted: #8899bb;
-        --accent: #4da6ff;
-        --accent-hover: #6db3ff;
-        --redact-bg: #000;
-        --redact-hover: #333;
-        --shadow: 0 1px 3px rgba(0,0,0,0.3);
+        --bg: #0f172a;
+        --bg-panel: #111827;
+        --bg-hover: #1e293b;
+        --bg-active: #334155;
+        --border: #334155;
+        --border-strong: #475569;
+        --text: #f1f5f9;
+        --text-secondary: #e2e8f0;
+        --text-muted: #94a3b8;
+        --accent: #60a5fa;
+        --accent-hover: #93c5fd;
+        --accent-light: #1e3a5f;
+        --danger: #f87171;
+        --danger-hover: #fca5a5;
+        --danger-light: #450a0a;
+        --warning: #fbbf24;
+        --success: #4ade80;
+        --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+        --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+        --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3);
       }
     }
     [data-theme="light"] {
       --bg: #f5f5f5;
       --bg-panel: #fff;
-      --bg-hover: #f0f0f0;
-      --border: #ddd;
-      --text: #333;
-      --text-muted: #999;
-      --accent: #0066cc;
-      --accent-hover: #0055aa;
+      --bg-hover: #eef0f3;
+      --bg-active: #e0e4eb;
+      --border: #d0d5dd;
+      --border-strong: #98a2b3;
+      --text: #1d2939;
+      --text-secondary: #475467;
+      --text-muted: #667085;
+      --accent: #1a73e8;
+      --accent-hover: #155ab6;
+      --accent-light: #e8f0fe;
     }
     [data-theme="dark"] {
-      --bg: #1a1a2e;
-      --bg-panel: #16213e;
-      --bg-hover: #1f2a4a;
-      --border: #2a3a5e;
-      --text: #eaeaea;
-      --text-muted: #8899bb;
-      --accent: #4da6ff;
-      --accent-hover: #6db3ff;
+      --bg: #0f172a;
+      --bg-panel: #111827;
+      --bg-hover: #1e293b;
+      --bg-active: #334155;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f1f5f9;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-light: #1e3a5f;
     }
+    html { font-size: 14px; }
+    @media (max-width: 480px) { html { font-size: 13px; } }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--font-sans);
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      transition: background 0.2s, color 0.2s;
+      line-height: 1.5;
+      transition: background var(--transition), color var(--transition);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    ::selection { background: var(--accent-light); color: var(--accent); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* Header */
     header {
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 0 16px;
+      height: var(--header-h);
       display: flex;
       gap: 12px;
       align-items: center;
-      flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 100;
-      box-shadow: var(--shadow);
+      box-shadow: var(--shadow-sm);
     }
-    h1 { margin: 0; font-size: 1.15rem; font-weight: 600; }
-    .header-spacer { flex: 1; min-width: 120px; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    h1 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
     .btn {
-      padding: 7px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
       border: 1px solid var(--border);
       background: var(--bg-panel);
       color: var(--text);
-      border-radius: 6px;
+      border-radius: var(--radius);
       cursor: pointer;
       font-size: 0.8125rem;
       font-family: inherit;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      font-weight: 500;
+      line-height: 1;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition);
+      white-space: nowrap;
     }
-    .btn:hover { background: var(--bg-hover); border-color: var(--accent); }
-    .btn:active { transform: scale(0.98); }
+    .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:active { background: var(--bg-active); transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius); }
+    .btn-icon svg { width: 18px; height: 18px; }
     .file-input { display: none; }
+
+    /* Tab Bar */
     .tab-bar {
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
       display: flex;
       gap: 2px;
       padding: 0 8px;
+      height: var(--tab-h);
       overflow-x: auto;
-      min-height: 38px;
       align-items: stretch;
+      scrollbar-gutter: stable;
     }
+    .tab-bar::-webkit-scrollbar { height: 4px; }
     .tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       padding: 0 14px;
+      height: 100%;
       cursor: pointer;
       white-space: nowrap;
       font-size: 0.8125rem;
+      font-weight: 500;
       color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border-radius: 6px 6px 0 0;
-      margin-bottom: -1px;
+      border-radius: var(--radius) var(--radius) 0 0;
       border: 1px solid transparent;
       border-bottom: none;
       background: transparent;
-      transition: color 0.15s, background 0.15s;
-      min-height: 36px;
+      transition: color var(--transition), background var(--transition);
+      min-width: 0;
+    }
+    .tab::before {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 150ms ease;
     }
     .tab:hover { color: var(--text); background: var(--bg-hover); }
+    .tab:hover::before { transform: scaleX(0.3); }
     .tab.active {
       color: var(--accent);
       background: var(--bg);
       border-color: var(--border);
       border-bottom-color: var(--bg);
-      font-weight: 500;
       z-index: 1;
     }
-    .tab.dragging { opacity: 0.5; }
-    .tab-name { overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+    .tab.active::before { transform: scaleX(1); }
+    .tab.dragging { opacity: 0.4; pointer-events: none; }
+    .tab-name { overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
     .tab-close {
-      width: 20px;
-      height: 20px;
-      display: flex;
+      width: 24px; height: 24px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       color: var(--text-muted);
-      font-size: 14px;
+      font-size: 16px;
       line-height: 1;
       flex-shrink: 0;
+      transition: background var(--transition), color var(--transition);
     }
-    .tab-close:hover { background: var(--bg-hover); color: var(--text); }
-    .tab-dirty::after {
+    .tab-close:hover { background: var(--bg-hover); color: var(--danger); }
+    .tab-close:focus-visible { outline-offset: -2px; }
+    .tab-dirty .tab-name::after {
       content: '';
+      display: inline-block;
       width: 6px; height: 6px;
+      margin-left: 6px;
       border-radius: 50%;
-      background: var(--accent);
+      background: var(--warning);
       flex-shrink: 0;
     }
-    main { padding: 20px; max-width: 1000px; margin: 0 auto; }
+    .tab-embedded .tab-name::before {
+      content: '';
+      display: inline-block;
+      width: 6px; height: 6px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    main { padding: 20px 16px; max-width: 1000px; margin: 0 auto; }
     .file-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
     }
-    .file-header h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--text-muted); }
-    .file-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 16px; }
+    .file-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .file-header h2 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--text-secondary); word-break: break-all; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 999px;
+    }
+    .badge-embedded { background: var(--accent-light); color: var(--accent); }
+    .badge-user { background: var(--bg-hover); color: var(--text-muted); border: 1px solid var(--border); }
+    .file-meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+    .file-meta span { display: flex; align-items: center; gap: 4px; }
     .file-content {
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-lg);
       padding: 24px;
       line-height: 1.7;
-      font-size: 1rem;
+      font-size: 0.9375rem;
       white-space: pre-wrap;
       word-wrap: break-word;
       box-shadow: var(--shadow);
+      overflow-wrap: anywhere;
     }
-    .file-content:empty::before {
-      content: 'File is empty.';
-      color: var(--text-muted);
+    .file-content:empty::before { content: 'File is empty.'; color: var(--text-muted); }
+    @media (max-width: 640px) {
+      .file-content { padding: 16px; font-size: 0.875rem; }
+      .file-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .file-meta { gap: 12px; }
     }
+
+    /* Syntax Styles */
     .content-bold { font-weight: 700; }
     .content-italic { font-style: italic; }
-    .content-underline { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--accent); }
+    .content-underline { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
     .content-redacted {
-      background: var(--redact-bg);
-      color: var(--redact-bg);
-      border-radius: 3px;
-      padding: 0 4px;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      user-select: none;
-      display: inline-block;
       position: relative;
+      display: inline-block;
+      background: var(--text);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 0 6px;
+      margin: 0 -2px;
+      cursor: pointer;
+      transition: background var(--transition), opacity var(--transition);
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      min-width: 2ch;
+      text-align: center;
     }
     .content-redacted::before {
-      content: attr(data-preview);
-      position: absolute;
-      left: 0; right: 0; top: 0; bottom: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
+      content: '▉'.repeat(4);
+      letter-spacing: -0.5ch;
+    }
+    .content-redacted:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
     }
     .content-redacted.revealed {
-      background: transparent;
+      background: var(--accent-light);
       color: var(--accent);
-      font-weight: 500;
+      font-weight: 600;
+      padding: 0 8px;
+      min-width: auto;
     }
-    .content-redacted.revealed::before { content: attr(data-original); }
-    .content-redacted:hover:not(.revealed) { background: var(--redact-hover); }
+    .content-redacted.revealed::before { content: attr(data-original); letter-spacing: normal; }
+    .content-redacted:hover:not(.revealed) { opacity: 0.8; }
+    .content-redacted[data-warning]::after {
+      content: '⚠';
+      position: absolute;
+      top: -8px; right: -8px;
+      font-size: 0.625rem;
+      opacity: 0.6;
+    }
+
+    /* Empty State */
     .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
       color: var(--text-muted);
-      padding: 80px 20px;
+      padding: 60px 20px;
+      min-height: 300px;
     }
-    .empty-state svg { width: 80px; height: 80px; margin-bottom: 20px; opacity: 0.4; }
-    .empty-state h3 { margin: 0 0 8px; font-size: 1.25rem; color: var(--text); }
-    .empty-state p { margin: 0 0 24px; font-size: 0.9375rem; }
+    .empty-state svg { width: 72px; height: 72px; margin-bottom: 20px; opacity: 0.35; }
+    .empty-state h3 { margin: 0 0 8px; font-size: 1.125rem; font-weight: 600; color: var(--text); }
+    .empty-state p { margin: 0 0 24px; font-size: 0.875rem; max-width: 360px; line-height: 1.6; }
+    .empty-state .kbd-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
     .empty-state kbd {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       font-family: inherit;
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
     }
-    .legend-btn { margin-left: auto; }
+    .empty-state kbd kbd { padding: 0; background: transparent; border: none; box-shadow: none; }
+
+    /* Legend Modal */
     .legend-modal {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.4);
+      background: rgba(16,24,40,0.5);
+      backdrop-filter: blur(2px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 1000;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.2s, visibility 0.2s;
+      transition: opacity var(--transition), visibility var(--transition);
+      padding: 20px;
     }
     .legend-modal.open { opacity: 1; visibility: visible; }
     .legend-panel {
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius-lg);
       padding: 24px;
-      max-width: 420px;
-      width: 90%;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-      transform: scale(0.95);
-      transition: transform 0.2s;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.96) translateY(8px);
+      transition: transform 180ms ease;
     }
-    .legend-modal.open .legend-panel { transform: scale(1); }
-    .legend-panel h3 { margin: 0 0 16px; font-size: 1rem; }
-    .legend-list { display: grid; gap: 10px; }
-    .legend-item { display: flex; align-items: center; gap: 12px; padding: 10px; background: var(--bg); border-radius: 6px; }
-    .legend-item code { background: var(--bg-panel); border: 1px solid var(--border); padding: 2px 8px; border-radius: 4px; font-size: 0.875rem; }
-    .legend-item span { flex: 1; font-size: 0.875rem; color: var(--text-muted); }
-    .legend-close { margin-top: 20px; width: 100%; }
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
+    .legend-modal.open .legend-panel { transform: scale(1) translateY(0); }
+    .legend-panel h3 { margin: 0 0 20px; font-size: 1rem; font-weight: 600; }
+    .legend-section { margin-bottom: 20px; }
+    .legend-section:last-child { margin-bottom: 0; }
+    .legend-section-title { margin: 0 0 12px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .legend-list { display: grid; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg); border-radius: var(--radius); }
+    .legend-item code {
+      flex-shrink: 0;
+      padding: 3px 8px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 20px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--accent);
+    }
+    .legend-item kbd {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .legend-item kbd kbd { padding: 0; background: transparent; border: none; }
+    .legend-item span { flex: 1; font-size: 0.8125rem; color: var(--text-secondary); }
+    .legend-close { margin-top: 24px; width: 100%; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
       z-index: 1100;
-      transform: translateY(100px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.8125rem;
+      color: var(--text);
+      transform: translateX(120%);
       opacity: 0;
-      transition: transform 0.3s, opacity 0.3s;
+      transition: transform 250ms ease, opacity 200ms ease;
+      pointer-events: auto;
+      max-width: 360px;
     }
-    .toast.show { transform: translateY(0); opacity: 1; }
-    @media (max-width: 600px) {
-      header { padding: 8px 12px; gap: 8px; }
-      h1 { font-size: 1rem; }
-      .tab { padding: 0 10px; min-height: 34px; }
-      .tab-name { max-width: 120px; }
-      main { padding: 12px; }
-      .file-content { padding: 16px; font-size: 0.9375rem; }
-      .file-header { flex-direction: column; align-items: flex-start; gap: 8px; }
-      .legend-btn { margin-left: 0; }
+    .toast.show { transform: translateX(0); opacity: 1; }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    .toast.warning { border-color: var(--warning); }
+    .toast-icon { flex-shrink: 0; width: 18px; height: 18px; }
+    .toast.success .toast-icon { color: var(--success); }
+    .toast.error .toast-icon { color: var(--danger); }
+    .toast.warning .toast-icon { color: var(--warning); }
+    .toast.info .toast-icon { color: var(--accent); }
+    .toast-close { margin-left: auto; padding: 4px; color: var(--text-muted); background: none; border: none; cursor: pointer; border-radius: var(--radius-sm); line-height: 1; }
+    .toast-close:hover { color: var(--text); background: var(--bg-hover); }
+
+    /* Drag Overlay */
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--accent-light);
+      border: 2px dashed var(--accent);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity var(--transition), visibility var(--transition);
+      padding: 40px;
     }
+    .drag-overlay.active { opacity: 1; visibility: visible; }
+    .drag-overlay svg { width: 48px; height: 48px; color: var(--accent); margin-bottom: 16px; }
+    .drag-overlay p { margin: 0; font-size: 1rem; font-weight: 500; color: var(--text-secondary); }
+
+    /* Loading Indicator */
+    .loading-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error Banner */
+    .error-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--danger-light);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      color: var(--danger);
+      font-size: 0.8125rem;
+      margin-bottom: 16px;
+    }
+    .error-banner svg { flex-shrink: 0; width: 18px; height: 18px; }
+    .error-banner button { margin-left: auto; padding: 4px 8px; background: transparent; border: 1px solid var(--danger); border-radius: var(--radius-sm); color: var(--danger); font-size: 0.75rem; cursor: pointer; }
+    .error-banner button:hover { background: var(--danger); color: #fff; }
+
+    /* Redaction Disclaimer */
+    .redaction-disclaimer {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .redaction-disclaimer svg { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; color: var(--warning); }
+    .redaction-disclaimer strong { color: var(--text-secondary); }
   </style>
 </head>
 <body>
   <header>
-    <h1>Text File Viewer</h1>
-    <div class="header-spacer"></div>
-    <label class="btn" for="file-input" title="Ctrl+O">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <span>Open Files</span>
-    </label>
-    <input type="file" id="file-input" class="file-input" accept=".txt,text/plain" multiple>
-    <button class="btn btn-icon" id="theme-toggle" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme">
-      <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-      <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-    <button class="btn btn-icon legend-btn" id="legend-btn" title="Syntax legend (Ctrl+/)" aria-label="Syntax legend">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-    </button>
+    <div class="header-left">
+      <h1>Text File Viewer</h1>
+      <label class="btn" for="file-input" title="Open files (Ctrl+O)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Open Files</span>
+      </label>
+      <input type="file" id="file-input" class="file-input" accept=".txt,text/plain" multiple>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-icon" id="theme-toggle" title="Toggle theme (Ctrl+Shift+T)" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="btn btn-icon" id="legend-btn" title="Syntax legend (Ctrl+Shift+/)" aria-label="Syntax legend">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+      </button>
+    </div>
   </header>
   <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Open files"></div>
   <main>
     <div id="content-area">
-      <div class="empty-state" id="empty-state">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-        </svg>
+      <div class="empty-state" id="empty-state" role="status" aria-live="polite">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
         <h3>No files open</h3>
-        <p>Click <kbd>Open Files</kbd> or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to load text files.<br>Drag &amp; drop <code>.txt</code> files anywhere on the page.</p>
+        <p>Click <kbd>Open Files</kbd> or press <kbd><kbd>Ctrl</kbd>+<kbd>O</kbd></kbd> to load text files.<br>Drag &amp; drop <code>.txt</code> files anywhere on the page.</p>
+        <div class="kbd-group">
+          <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></kbd> Theme
+          <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd></kbd> Legend
+          <kbd><kbd>Ctrl</kbd>+<kbd>W</kbd></kbd> Close tab
+        </div>
       </div>
     </div>
   </main>
 
+  <!-- Drag Overlay -->
+  <div class="drag-overlay" id="drag-overlay" role="status" aria-live="polite" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <p>Drop text files here</p>
+  </div>
+
   <!-- Legend Modal -->
   <div class="legend-modal" id="legend-modal" role="dialog" aria-modal="true" aria-labelledby="legend-title">
     <div class="legend-panel">
-      <h3 id="legend-title">Syntax Reference</h3>
-      <div class="legend-list">
-        <div class="legend-item"><code>**text**</code><span>Bold</span></div>
-        <div class="legend-item"><code>*text*</code><span>Italic</span></div>
-        <div class="legend-item"><code>&lt;u&gt;text&lt;/u&gt;</code><span>Underline</span></div>
-        <div class="legend-item"><code>||text||</code><span>Redacted (click to reveal, hover to peek)</span></div>
+      <h3 id="legend-title">Keyboard Shortcuts &amp; Syntax</h3>
+      <div class="legend-section">
+        <h4 class="legend-section-title">Formatting Syntax</h4>
+        <div class="legend-list">
+          <div class="legend-item"><code>**text**</code><span>Bold</span></div>
+          <div class="legend-item"><code>*text*</code><span>Italic</span></div>
+          <div class="legend-item"><code>&lt;u&gt;text&lt;/u&gt;</code><span>Underline</span></div>
+          <div class="legend-item"><code>||text||</code><span>Redacted (click to reveal/hide)</span></div>
+        </div>
       </div>
-      <div class="legend-list" style="margin-top: 16px;">
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>O</kbd><span>Open file(s)</span></div>
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>W</kbd><span>Close tab</span></div>
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Tab</kbd><span>Next tab</span></div>
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd><span>Previous tab</span></div>
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd><span>Toggle theme</span></div>
-        <div class="legend-item"><kbd>Ctrl</kbd>+<kbd>/</kbd><span>Show this legend</span></div>
+      <div class="legend-section">
+        <h4 class="legend-section-title">Keyboard Shortcuts</h4>
+        <div class="legend-list">
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>O</kbd></kbd><span>Open file(s)</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>W</kbd></kbd><span>Close current tab</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Tab</kbd></kbd><span>Next tab</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></kbd><span>Previous tab</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>1</kbd></kbd><span>Go to tab 1–9</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></kbd><span>Toggle theme</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd></kbd><span>Show this legend</span></div>
+          <div class="legend-item"><kbd>Escape</kbd><span>Close dialogs</span></div>
+        </div>
+      </div>
+      <div class="legend-section">
+        <h4 class="legend-section-title">Redaction Notice</h4>
+        <div class="legend-list" style="gap: 0;">
+          <div class="legend-item" style="padding: 0; background: transparent;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted); line-height: 1.6;">
+              <strong>Visual redaction only.</strong> Clicking ||redacted|| text reveals it in the browser.
+              The original text remains in the file and browser memory. This is <em>not</em> secure redaction.
+              Do not rely on this for sensitive data protection.
+            </span>
+          </div>
+        </div>
       </div>
       <button class="btn btn-primary legend-close" id="legend-close">Close</button>
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script>
-    // ===== State =====
-    const files = new Map(); // id -> { name, content, parsedHTML, dirty }
-    let activeTabId = null;
-    let nextId = 1;
-    let dragTabId = null;
+    // ============================================================================
+    // EMBEDDED FILE ARCHITECTURE
+    // ============================================================================
+    // To add an embedded file in the future, populate EMBEDDED_FILES_MANIFEST below.
+    // Each entry: { id, name, content, mimeType }
+    // The id should be a stable string (e.g., "embedded-readme").
+    // Files are loaded at startup before any user files.
+    // ============================================================================
 
-    // ===== DOM =====
+    const EMBEDDED_FILES_MANIFEST = [
+      // Example (remove or replace when adding real embedded file):
+      // {
+      //   id: 'embedded-example',
+      //   name: 'README.md',
+      //   content: '# Welcome\n\nThis is an **embedded** file.\n\n*Italic* and <u>underline</u> and ||redacted|| work.',
+      //   mimeType: 'text/markdown'
+      // }
+    ];
+
+    // ============================================================================
+    // STATE
+    // ============================================================================
+    const files = new Map(); // id -> FileRecord
+    let activeTabId = null;
+    let nextUserId = 1;
+    let dragTabId = null;
+    let isParsing = false;
+    const parseQueue = [];
+
+    // FileRecord: { id, name, content, parsedHTML, source: 'user' | 'embedded', dirty: boolean, error?: string }
+
+    // ============================================================================
+    // DOM REFERENCES
+    // ============================================================================
     const fileInput = document.getElementById('file-input');
     const tabBar = document.getElementById('tab-bar');
     const contentArea = document.getElementById('content-area');
@@ -360,9 +683,63 @@
     const legendBtn = document.getElementById('legend-btn');
     const legendModal = document.getElementById('legend-modal');
     const legendClose = document.getElementById('legend-close');
-    const toast = document.getElementById('toast');
+    const dragOverlay = document.getElementById('drag-overlay');
+    const toastContainer = document.getElementById('toast-container');
 
-    // ===== Theme =====
+    // ============================================================================
+    // UTILITIES
+    // ============================================================================
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function generateId(prefix = 'file') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function showToast(message, type = 'info', duration = 3000) {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.role = 'status';
+      toast.ariaLive = 'polite';
+      const icons = {
+        info: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+        success: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        error: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        warning: '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      };
+      toast.innerHTML = `${icons[type] || icons.info}<span>${escapeHtml(message)}</span><button class="toast-close" aria-label="Dismiss"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+      toast.querySelector('.toast-close').addEventListener('click', () => dismissToast(toast));
+      toastContainer.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      const timer = setTimeout(() => dismissToast(toast), duration);
+      toast._dismissTimer = timer;
+      return toast;
+    }
+
+    function dismissToast(toast) {
+      clearTimeout(toast._dismissTimer);
+      toast.classList.remove('show');
+      toast.addEventListener('transitionend', () => toast.remove(), { once: true });
+    }
+
+    // ============================================================================
+    // THEME
+    // ============================================================================
     function initTheme() {
       const saved = localStorage.getItem('theme');
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -380,72 +757,118 @@
       document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem('theme', next);
       updateThemeIcons(next);
-      showToast(`Switched to ${next} mode`);
+      showToast(`Switched to ${next} mode`, 'info');
     }
     themeToggle.addEventListener('click', toggleTheme);
 
-    // ===== Legend Modal =====
-    legendBtn.addEventListener('click', () => legendModal.classList.add('open'));
-    legendClose.addEventListener('click', () => legendModal.classList.remove('open'));
-    legendModal.addEventListener('click', (e) => { if (e.target === legendModal) legendModal.classList.remove('open'); });
+    // ============================================================================
+    // LEGEND MODAL
+    // ============================================================================
+    function openLegend() { legendModal.classList.add('open'); }
+    function closeLegend() { legendModal.classList.remove('open'); }
+    legendBtn.addEventListener('click', openLegend);
+    legendClose.addEventListener('click', closeLegend);
+    legendModal.addEventListener('click', (e) => { if (e.target === legendModal) closeLegend(); });
 
-    // ===== Toast =====
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
-    }
-
-    // ===== Syntax Parsing =====
+    // ============================================================================
+    // SYNTAX PARSING (SECURE, NO XSS)
+    // ============================================================================
+    // Parsing order: escape HTML first, then apply formatting.
+    // This ensures no HTML injection from file content.
     function parseContent(text) {
+      if (!text) return '';
+
+      // Step 1: Escape all HTML
       let html = escapeHtml(text);
 
-      // Redacted: ||text|| -> <span class="content-redacted" data-original="..." data-preview="████">████</span>
-      html = html.replace(/\|\|([^|]+)\|\|/g, (match, content) => {
-        const preview = '█'.repeat(Math.min(content.length, 30));
-        return `<span class="content-redacted" data-original="${escapeAttr(content)}" data-preview="${escapeAttr(preview)}">${preview}</span>`;
+      // Step 2: Parse formatting on escaped text
+      // Redacted: ||text|| (must be first to avoid conflicts)
+      html = html.replace(/\|\|([^|]+?)\|\|/g, (match, content) => {
+        const escaped = escapeAttr(content);
+        const preview = '▉'.repeat(Math.min(4, Math.max(2, Math.ceil(content.length / 4))));
+        return `<span class="content-redacted" tabindex="0" role="button" aria-label="Redacted text, press Enter or Space to reveal" data-original="${escaped}">${preview}</span>`;
       });
 
-      // Bold: **text**
-      html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="content-bold">$1</strong>');
+      // Bold: **text** (not inside other formatting)
+      html = html.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="content-bold">$1</strong>');
 
-      // Italic: *text* (not **)
-      html = html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="content-italic">$1</em>');
+      // Italic: *text* (not **, not at word boundaries with punctuation)
+      html = html.replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em class="content-italic">$1</em>');
 
-      // Underline: <u>text</u>
-      html = html.replace(/<u>([^<]+)<\/u>/g, '<span class="content-underline">$1</span>');
+      // Underline: <u>text</u> (matches the escaped &lt;u&gt;text&lt;/u&gt;)
+      html = html.replace(/&lt;u&gt;([^&]+?)&lt;\/u&gt;/g, '<span class="content-underline">$1</span>');
 
-      // Newlines
+      // Step 3: Convert newlines to <br>
       html = html.replace(/\n/g, '<br>');
 
       return html;
     }
-    function escapeHtml(text) {
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-    function escapeAttr(text) {
-      return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    // ============================================================================
+    // REDACTED TEXT INTERACTION
+    // ============================================================================
+    function setupRedactedElements(container) {
+      container.querySelectorAll('.content-redacted').forEach(el => {
+        // Click to toggle
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          toggleRedacted(el);
+        });
+        // Keyboard: Enter/Space to toggle
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleRedacted(el);
+          }
+        });
+      });
     }
 
-    // ===== Tab Management =====
-    function createTab(id, name) {
+    function toggleRedacted(el) {
+      const isRevealed = el.classList.toggle('revealed');
+      el.setAttribute('aria-label', isRevealed
+        ? 'Revealed text, press Enter or Space to hide'
+        : 'Redacted text, press Enter or Space to reveal');
+      el.setAttribute('aria-pressed', isRevealed);
+    }
+
+    // ============================================================================
+    // TAB MANAGEMENT
+    // ============================================================================
+    function createTab(record) {
       const tab = document.createElement('button');
       tab.className = 'tab';
       tab.role = 'tab';
-      tab.id = `tab-${id}`;
+      tab.id = `tab-${record.id}`;
       tab.setAttribute('aria-selected', 'false');
-      tab.setAttribute('aria-controls', `panel-${id}`);
+      tab.setAttribute('aria-controls', `panel-${record.id}`);
       tab.draggable = true;
-      tab.innerHTML = `<span class="tab-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="tab-close" aria-label="Close ${escapeHtml(name)}">&times;</span>`;
+      tab.dataset.source = record.source;
 
+      const badge = record.source === 'embedded' ? 'tab-embedded' : 'tab-user';
+      tab.classList.add(badge);
+
+      tab.innerHTML = `
+        <span class="tab-name" title="${escapeHtml(record.name)}">${escapeHtml(record.name)}</span>
+        <button class="tab-close" aria-label="Close ${escapeHtml(record.name)}" type="button">&times;</button>
+      `;
+
+      // Click handlers
       tab.addEventListener('click', (e) => {
-        if (e.target.classList.contains('tab-close')) closeTab(id);
-        else activateTab(id);
+        if (e.target.classList.contains('tab-close')) {
+          e.stopPropagation();
+          closeTab(record.id);
+        } else {
+          activateTab(record.id);
+        }
       });
-      tab.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(id); }); // Middle click
+      // Middle click to close
+      tab.addEventListener('auxclick', (e) => {
+        if (e.button === 1) { e.preventDefault(); closeTab(record.id); }
+      });
+      // Drag to reorder
       tab.addEventListener('dragstart', (e) => {
-        dragTabId = id;
+        dragTabId = record.id;
         tab.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
       });
@@ -456,21 +879,23 @@
       });
       tab.addEventListener('dragover', (e) => {
         e.preventDefault();
-        if (dragTabId && dragTabId !== id) {
+        if (dragTabId && dragTabId !== record.id) {
           tabBar.querySelectorAll('.tab').forEach(t => t.classList.remove('drag-over'));
           tab.classList.add('drag-over');
         }
       });
       tab.addEventListener('drop', (e) => {
         e.preventDefault();
-        if (dragTabId && dragTabId !== id) reorderTabs(dragTabId, id);
+        if (dragTabId && dragTabId !== record.id) reorderTabs(dragTabId, record.id);
       });
+
       return tab;
     }
 
     function reorderTabs(fromId, toId) {
       const fromTab = document.getElementById(`tab-${fromId}`);
       const toTab = document.getElementById(`tab-${toId}`);
+      if (!fromTab || !toTab) return;
       const tabs = Array.from(tabBar.querySelectorAll('.tab'));
       const fromIdx = tabs.indexOf(fromTab);
       const toIdx = tabs.indexOf(toTab);
@@ -479,6 +904,9 @@
     }
 
     function activateTab(id) {
+      const record = files.get(id);
+      if (!record) return;
+
       tabBar.querySelectorAll('.tab').forEach(t => {
         const isActive = t.id === `tab-${id}`;
         t.classList.toggle('active', isActive);
@@ -486,9 +914,15 @@
       });
       activeTabId = id;
       renderContent(id);
+      // Scroll tab into view
+      const activeTab = document.getElementById(`tab-${id}`);
+      if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
 
     function closeTab(id) {
+      const record = files.get(id);
+      if (!record) return;
+
       files.delete(id);
       const tab = document.getElementById(`tab-${id}`);
       if (tab) tab.remove();
@@ -498,126 +932,243 @@
         if (remainingTab) activateTab(remainingTab.id.replace('tab-', ''));
         else { activeTabId = null; showEmptyState(); }
       }
+      // If we closed an embedded file, it's gone for this session (user can't re-add without reload)
+      // This is intentional - embedded files are part of the HTML bundle.
     }
 
     function showEmptyState() {
       contentArea.innerHTML = '';
       contentArea.appendChild(emptyState);
-      emptyState.style.display = 'block';
+      emptyState.style.display = 'flex';
     }
 
     function renderContent(id) {
-      const file = files.get(id);
-      if (!file) return showEmptyState();
+      const record = files.get(id);
+      if (!record) return showEmptyState();
 
       emptyState.style.display = 'none';
-      const wordCount = file.content.trim() ? file.content.trim().split(/\s+/).length : 0;
-      const charCount = file.content.length;
+
+      if (record.error) {
+        contentArea.innerHTML = `
+          <div class="error-banner" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <span>${escapeHtml(record.error)}</span>
+            <button type="button" onclick="closeTab('${id}')">Close</button>
+          </div>
+        `;
+        return;
+      }
+
+      const wordCount = record.content.trim() ? record.content.trim().split(/\s+/).length : 0;
+      const charCount = record.content.length;
+      const lineCount = record.content.split('\n').length;
+
       contentArea.innerHTML = `
         <div class="file-header">
-          <h2>${escapeHtml(file.name)}</h2>
+          <div class="file-header-left">
+            <h2>${escapeHtml(record.name)}</h2>
+            <span class="badge ${record.source === 'embedded' ? 'badge-embedded' : 'badge-user'}">
+              ${record.source === 'embedded' ? 'Embedded' : 'User file'}
+            </span>
+          </div>
           <div class="file-meta">
-            <span>${charCount} chars</span>
-            <span>${wordCount} words</span>
-            <span>${file.content.split('\n').length} lines</span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/></svg> ${charCount.toLocaleString()} chars</span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> ${wordCount.toLocaleString()} words</span>
+            <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg> ${lineCount.toLocaleString()} lines</span>
           </div>
         </div>
-        <div class="file-content" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}">${file.parsedHTML}</div>
+        <div class="file-content" id="panel-${id}" role="tabpanel" aria-labelledby="tab-${id}">${record.parsedHTML}</div>
+        <div class="redaction-disclaimer" style="margin-top: 12px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span><strong>Note:</strong> Redacted text (||like this||) is only visually hidden. Click to reveal. The original text remains in the file and browser memory. This is <em>not</em> secure redaction.</span>
+        </div>
       `;
 
-      // Redacted click/hover handlers
-      contentArea.querySelectorAll('.content-redacted').forEach(el => {
-        let hoverRevealed = false;
-        el.addEventListener('click', () => {
-          el.classList.toggle('revealed');
-        });
-        el.addEventListener('mouseenter', () => {
-          if (!el.classList.contains('revealed')) {
-            hoverRevealed = true;
-            el.textContent = el.dataset.original;
-            el.style.background = 'rgba(0,0,0,0.1)';
-            el.style.color = 'inherit';
-          }
-        });
-        el.addEventListener('mouseleave', () => {
-          if (hoverRevealed && !el.classList.contains('revealed')) {
-            hoverRevealed = false;
-            el.textContent = el.dataset.preview;
-            el.style.background = '';
-            el.style.color = '';
-          }
-        });
-      });
+      setupRedactedElements(contentArea);
     }
 
-    // ===== File Handling =====
-    fileInput.addEventListener('change', (e) => {
-      Array.from(e.target.files).forEach(file => loadFile(file));
-      fileInput.value = '';
-    });
+    // ============================================================================
+    // FILE LOADING
+    // ============================================================================
+    const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+    const MAX_FILES_WARNING = 20;
 
-    function loadFile(file) {
+    function validateFile(file) {
+      if (file.size > MAX_FILE_SIZE) {
+        return `File "${file.name}" exceeds maximum size of ${formatBytes(MAX_FILE_SIZE)}.`;
+      }
+      if (!file.name.toLowerCase().endsWith('.txt') && file.type !== 'text/plain') {
+        return `File "${file.name}" is not a .txt file. Only plain text files are supported.`;
+      }
+      return null;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      const units = ['KB', 'MB', 'GB'];
+      let i = -1;
+      do { bytes /= 1024; i++; } while (bytes >= 1024 && i < units.length - 1);
+      return `${bytes.toFixed(1)} ${units[i]}`;
+    }
+
+    function loadFile(file, source = 'user') {
+      const error = validateFile(file);
+      if (error) {
+        showToast(error, 'error');
+        return;
+      }
+
+      if (files.size >= MAX_FILES_WARNING && source === 'user') {
+        showToast(`You have ${files.size} files open. Performance may degrade.`, 'warning');
+      }
+
+      // Check for duplicate name (only for user files)
+      if (source === 'user') {
+        for (const [, existing] of files) {
+          if (existing.source === 'user' && existing.name === file.name) {
+            const newName = file.name.replace(/(\.[^.]+)?$/, ` (${Date.now()})$1`);
+            showToast(`Duplicate filename. Opened as "${newName}"`, 'warning');
+            // Create a new File object with modified name
+            const renamedFile = new File([file], newName, { type: file.type });
+            file = renamedFile;
+            break;
+          }
+        }
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target.result;
-        const id = nextId++;
+        const id = source === 'embedded' ? `embedded-${file.name}` : generateId('user');
         const parsedHTML = parseContent(text);
-        files.set(id, { name: file.name, content: text, parsedHTML, dirty: false });
-        const tab = createTab(id, file.name);
+        const record = { id, name: file.name, content: text, parsedHTML, source, dirty: false };
+        files.set(id, record);
+        const tab = createTab(record);
         tabBar.appendChild(tab);
         activateTab(id);
+        if (source === 'user') showToast(`Opened "${file.name}"`, 'success');
+      };
+      reader.onerror = () => {
+        showToast(`Failed to read "${file.name}"`, 'error');
       };
       reader.readAsText(file);
     }
 
-    // Drag & drop
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-      document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
-    });
-    ['dragenter', 'dragover'].forEach(eventName => {
-      document.addEventListener(eventName, () => document.body.classList.add('drag-over'), false);
-    });
-    ['dragleave', 'drop'].forEach(eventName => {
-      document.addEventListener(eventName, () => document.body.classList.remove('drag-over'), false);
-    });
-    document.addEventListener('drop', (e) => {
-      Array.from(e.dataTransfer.files)
-        .filter(f => f.type === 'text/plain' || f.name.endsWith('.txt'))
-        .forEach(file => loadFile(file));
-    }, false);
-
-    // ===== Keyboard Shortcuts =====
-    document.addEventListener('keydown', (e) => {
-      const isMac = navigator.platform.includes('Mac');
-      const mod = isMac ? e.metaKey : e.ctrlKey;
-
-      if (mod && e.key === 'o') { e.preventDefault(); fileInput.click(); }
-      if (mod && e.key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
-      if (mod && e.shiftKey && e.key === 'T') { e.preventDefault(); toggleTheme(); }
-      if (mod && e.key === '/') { e.preventDefault(); legendModal.classList.add('open'); }
-      if (e.key === 'Escape') { legendModal.classList.remove('open'); }
-
-      if (mod && e.key === 'Tab') {
-        e.preventDefault();
-        const tabs = Array.from(tabBar.querySelectorAll('.tab'));
-        if (tabs.length === 0) return;
-        const currentIndex = tabs.findIndex(t => t.id === `tab-${activeTabId}`);
-        const nextIndex = e.shiftKey
-          ? (currentIndex - 1 + tabs.length) % tabs.length
-          : (currentIndex + 1) % tabs.length;
-        activateTab(tabs[nextIndex].id.replace('tab-', ''));
+    function loadEmbeddedFiles() {
+      for (const entry of EMBEDDED_FILES_MANIFEST) {
+        if (!entry.id || !entry.name || entry.content === undefined) {
+          console.warn('Invalid embedded file entry:', entry);
+          continue;
+        }
+        const parsedHTML = parseContent(entry.content);
+        const record = {
+          id: `embedded-${entry.id}`,
+          name: entry.name,
+          content: entry.content,
+          parsedHTML,
+          source: 'embedded',
+          dirty: false
+        };
+        files.set(record.id, record);
+        const tab = createTab(record);
+        tabBar.appendChild(tab);
       }
+      // Activate first embedded tab if any, otherwise first user tab
+      const firstTab = tabBar.querySelector('.tab');
+      if (firstTab) activateTab(firstTab.id.replace('tab-', ''));
+      else showEmptyState();
+    }
 
-      // Number keys 1-9 for tabs
-      if (mod && !e.shiftKey && e.key >= '1' && e.key <= '9') {
-        const tabs = Array.from(tabBar.querySelectorAll('.tab'));
-        const idx = parseInt(e.key) - 1;
-        if (tabs[idx]) activateTab(tabs[idx].id.replace('tab-', ''));
-      }
+    // ============================================================================
+    // DRAG & DROP
+    // ============================================================================
+    function setupDragDrop() {
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      });
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        document.addEventListener(eventName, () => dragOverlay.classList.add('active'), { passive: true });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        document.addEventListener(eventName, () => dragOverlay.classList.remove('active'), { passive: true });
+      });
+
+      document.addEventListener('drop', (e) => {
+        const items = Array.from(e.dataTransfer.files);
+        if (items.length === 0) return;
+        items.forEach(file => loadFile(file, 'user'));
+      }, { passive: false });
+    }
+
+    // ============================================================================
+    // KEYBOARD SHORTCUTS
+    // ============================================================================
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        // Don't trigger shortcuts when typing in inputs
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+
+        const isMac = navigator.platform.includes('Mac');
+        const mod = isMac ? e.metaKey : e.ctrlKey;
+
+        if (mod && e.key === 'o') { e.preventDefault(); fileInput.click(); }
+        if (mod && e.key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
+        if (mod && e.shiftKey && e.key === 'T') { e.preventDefault(); toggleTheme(); }
+        if (mod && e.shiftKey && e.key === '/') { e.preventDefault(); openLegend(); }
+        if (e.key === 'Escape') { closeLegend(); }
+
+        // Ctrl+Tab / Ctrl+Shift+Tab - only if not in a text field
+        if (mod && e.key === 'Tab' && !e.altKey) {
+          e.preventDefault();
+          const tabs = Array.from(tabBar.querySelectorAll('.tab'));
+          if (tabs.length === 0) return;
+          const currentIndex = tabs.findIndex(t => t.id === `tab-${activeTabId}`);
+          if (currentIndex === -1) return;
+          const nextIndex = e.shiftKey
+            ? (currentIndex - 1 + tabs.length) % tabs.length
+            : (currentIndex + 1) % tabs.length;
+          activateTab(tabs[nextIndex].id.replace('tab-', ''));
+        }
+
+        // Ctrl+1..9 for direct tab access
+        if (mod && !e.shiftKey && e.key >= '1' && e.key <= '9') {
+          e.preventDefault();
+          const tabs = Array.from(tabBar.querySelectorAll('.tab'));
+          const idx = parseInt(e.key, 10) - 1;
+          if (tabs[idx]) activateTab(tabs[idx].id.replace('tab-', ''));
+        }
+      });
+    }
+
+    // ============================================================================
+    // FILE INPUT HANDLER
+    // ============================================================================
+    fileInput.addEventListener('change', (e) => {
+      Array.from(e.target.files).forEach(file => loadFile(file, 'user'));
+      fileInput.value = '';
     });
 
-    // ===== Init =====
-    initTheme();
+    // ============================================================================
+    // INITIALIZATION
+    // ============================================================================
+    function init() {
+      initTheme();
+      setupDragDrop();
+      setupKeyboardShortcuts();
+      loadEmbeddedFiles();
+    }
+
+    // Start
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+
+    // Expose closeTab globally for error banner button
+    window.closeTab = closeTab;
   </script>
 </body>
 </html>
