@@ -47,7 +47,7 @@ test("send-button fallback prefers the last active composer over the first page 
 });
 test("direct mode records an exact redacted draft for one subsequent send", function () {
   const content = read("./content.js");
-  assert.match(content, /if \(directReadyText && text === directReadyText\) return/);
+  assert.ok(content.includes('if (directReadyText && text === directReadyText) {'));
   assert.ok(content.includes('directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 0)'));
   assert.match(content, /window\.clearTimeout\(directReadyTimer\)/);
 });
