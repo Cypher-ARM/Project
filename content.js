@@ -64,7 +64,7 @@
   }
 
   function armSendBypass() {
-    armSendBypass();
+    bypassNextSend = true;
     window.setTimeout(function () { bypassNextSend = false; }, 0);
   }
 
