@@ -245,7 +245,11 @@
     const text = readText(composer);
     // The first send in direct mode is paused while placeholders are inserted.
     // Let the user's next send pass through all capture-phase guards.
-    if (directReadyText && text === directReadyText) {\n      window.clearTimeout(directReadyTimer);\n      directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 0);\n      return;\n    }
+    if (directReadyText && text === directReadyText) {
+      window.clearTimeout(directReadyTimer);
+      directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 0);
+      return;
+    }
     if (directReadyText && text !== directReadyText) {
       directReadyText = null;
       window.clearTimeout(directReadyTimer);
