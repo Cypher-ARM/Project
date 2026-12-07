@@ -1,5 +1,4 @@
 "use strict";
-
 const source = document.getElementById("source");
 const result = document.getElementById("result");
 const count = document.getElementById("count");
@@ -10,9 +9,7 @@ const restoreButton = document.getElementById("restore");
 const status = document.getElementById("status");
 const autoProtect = document.getElementById("autoProtect");
 const mode = document.getElementById("mode");
-let lastMappingId = null;
-let hasPreview = false;
-
+let lastMappingId = null, hasPreview = false;
 function announce(message) { status.textContent = message; }
 
 async function loadSettings() {
@@ -20,50 +17,36 @@ async function loadSettings() {
   autoProtect.checked = values.autoProtect !== false;
   mode.value = values.mode === "direct" ? "direct" : "approval";
 }
-
 async function saveSettings() {
   await chrome.storage.local.set({ autoProtect: autoProtect.checked, mode: mode.value });
   announce("Settings saved.");
 }
-
 autoProtect.addEventListener("change", saveSettings);
 mode.addEventListener("change", saveSettings);
 
 previewButton.addEventListener("click", async function () {
   const redacted = Redactor.redactText(source.value);
   result.value = redacted.text;
-  count.textContent = redacted.total
-    ? redacted.total + " match(es) · " + Object.keys(redacted.counts).join(", ")
-    : "No supported patterns found";
+  count.textContent = redacted.total ? redacted.total + " match(es) · " + Object.keys(redacted.counts).join(", ") : "No supported patterns found";
   hasPreview = true;
   copyButton.disabled = !redacted.total;
   insertButton.disabled = !redacted.total;
   restoreButton.disabled = !redacted.total;
-  lastMappingId = Redactor.makeMappingId();
-
+  lastMappingId = redacted.total ? Redactor.makeMappingId() : null;
   if (redacted.total) {
     try {
-      await chrome.runtime.sendMessage({ type: "store-mapping", mappingId: lastMappingId, mapping: redacted.mapping });
-    } catch (_) {
-      announce("Preview ready. Session restore may be unavailable.");
-      return;
-    }
+      const stored = await chrome.runtime.sendMessage({ type: "store-mapping", mappingId: lastMappingId, mapping: redacted.mapping });
+      if (!stored || !stored.ok) { announce("Preview ready, but the restore mapping could not be saved."); return; }
+    } catch (_) { announce("Preview ready, but session restore is unavailable."); return; }
   }
-  announce(redacted.total ? "Preview ready. Original values stayed in this browser." : "No matching patterns found; check the text manually.");
+  announce(redacted.total ? "Preview ready. Original values stayed in this browser session." : "No matching patterns found; check the text manually.");
 });
 
 copyButton.addEventListener("click", async function () {
   if (!hasPreview || !result.value) return;
-  try {
-    await navigator.clipboard.writeText(result.value);
-    announce("Redacted text copied.");
-  } catch (_) {
-    result.focus();
-    result.select();
-    announce("Select the result and copy it manually.");
-  }
+  try { await navigator.clipboard.writeText(result.value); announce("Redacted text copied."); }
+  catch (_) { result.focus(); result.select(); announce("Select the result and copy it manually."); }
 });
-
 insertButton.addEventListener("click", async function () {
   if (!hasPreview || !result.value) return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -71,34 +54,26 @@ insertButton.addEventListener("click", async function () {
   try {
     const response = await chrome.tabs.sendMessage(tab.id, { type: "insert-text", text: result.value });
     announce(response && response.ok ? "Redacted text inserted into the chat draft." : "No supported chat composer found. Copy the result instead.");
-  } catch (_) {
-    announce("This page is not a supported AI chat. Copy the result instead.");
-  }
+  } catch (_) { announce("This page is not a supported AI chat. Copy the result instead."); }
 });
-
 restoreButton.addEventListener("click", async function () {
   if (!hasPreview || !lastMappingId) return;
   try {
-    const response = await chrome.runtime.sendMessage({
-      type: "restore-text", mappingId: lastMappingId, text: result.value
-    });
-    if (response && response.ok) {
-      source.value = response.text;
-      announce("Original text restored in this popup.");
-    } else announce("The session mapping is no longer available.");
+    const response = await chrome.runtime.sendMessage({ type: "restore-text", mappingId: lastMappingId, text: result.value });
+    if (response && response.ok) { source.value = response.text; announce("Original text restored in this popup."); }
+    else announce("The session mapping is no longer available.");
   } catch (_) { announce("Could not restore this session mapping."); }
 });
-
 document.getElementById("clear").addEventListener("click", function () {
-  source.value = "";
-  result.value = "";
-  count.textContent = "Nothing scanned yet";
-  copyButton.disabled = true;
-  insertButton.disabled = true;
-  restoreButton.disabled = true;
-  hasPreview = false;
-  lastMappingId = null;
-  announce("Cleared.");
+  source.value = ""; result.value = ""; count.textContent = "Nothing scanned yet";
+  copyButton.disabled = true; insertButton.disabled = true; restoreButton.disabled = true;
+  hasPreview = false; lastMappingId = null; announce("Cleared.");
 });
-
-loadSettings().catch(function () { announce("Could not load settings."); });
+document.getElementById("clearSession").addEventListener("click", async function () {
+  try {
+    const response = await chrome.runtime.sendMessage({ type: "clear-mappings" });
+    announce(response && response.ok ? "Session restore mappings cleared." : "Could not clear session mappings.");
+    lastMappingId = null; restoreButton.disabled = true;
+  } catch (_) { announce("Could not clear session mappings."); }
+});
+loadSettings().catch(() => announce("Could not load settings."));

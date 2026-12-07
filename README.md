@@ -1,74 +1,75 @@
 # Redactor — AI Privacy Assistant
 
-Redactor is a Manifest V3 browser extension prototype for locally detecting and replacing common sensitive-data patterns before text is sent to supported AI chat websites.
+Redactor is a Chrome/Edge Manifest V3 extension prototype. It performs pattern-based detection and replacement in the browser before supported AI chat composers submit text.
 
-## Supported websites
-- ChatGPT (\`chatgpt.com\`, \`chat.openai.com\`)
-- Google Gemini (\`gemini.google.com\`)
-- Claude (\`claude.ai\`)
-- Microsoft Copilot (\`copilot.microsoft.com\`)
-- Perplexity (\`perplexity.ai\`)
+## Supported AI websites
+- ChatGPT: \`chatgpt.com\` and \`chat.openai.com\`
+- Google Gemini: \`gemini.google.com\`
+- Claude: \`claude.ai\`
+- Microsoft Copilot: \`copilot.microsoft.com\`
+- Perplexity: \`perplexity.ai\`
 
-Website interfaces change. Composer detection and send interception may need updates as providers change their pages.
+Provider interfaces change frequently. Site selectors and send controls may need maintenance; test each site after installing or updating.
 
-## Install in Chrome or Edge
-1. Download or clone this repository.
-2. Open \`chrome://extensions\` (or \`edge://extensions\`).
-3. Turn on **Developer mode**.
-4. Choose **Load unpacked**.
-5. Select the project folder containing \`manifest.json\`.
-6. Pin Redactor from the browser's extensions menu.
+## Install locally
+1. Download this branch as a ZIP and extract it.
+2. Open \`chrome://extensions\` in Chrome or \`edge://extensions\` in Edge.
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the extracted project folder containing \`manifest.json\`.
+5. Reload any AI chat tabs already open.
 
-Reload already-open AI chat tabs after installation.
-
-## Ways to use it
+## How to use Redactor
 
 ### Automatic protection
-Type into a supported AI chat. Redactor shows an indicator when it recognizes supported patterns. In default approval mode, attempting to send a message containing detected information pauses the send and opens a preview. Choose **Replace draft** to put the redacted text in the composer, then review and send it yourself.
+As you type in a supported composer, Redactor scans for supported patterns. In the default **Preview and approve** mode, it pauses a send when matches are present and shows an editable preview. Review the result, then replace the draft or choose the explicit **Send original** action.
 
-### AI-directed redaction
-Use language such as:
+### Ask for redaction in your prompt
+Start a prompt with wording such as:
 
 > Use the redactor to redact the following before I send it: my email is name@example.com.
 
-The extension recognizes the instruction locally. In approval mode, it opens a preview before the message is sent. The extension—not the AI model—performs the actual redaction.
+The browser extension recognizes the command locally. It applies its own local patterns to the entire outgoing draft. In approval mode, the preview opens before submission. The AI service itself does not call the extension or run a native plugin tool.
 
 ### Manual redaction
-Open the extension popup, paste text, and choose **Preview redaction**. Copy the result or insert it into a supported AI chat composer. You can also select text on a supported site, right-click, and choose **Redact selected text with Redactor**.
+Open the extension popup, paste text, and choose **Preview redaction**. Copy the redacted result or insert it into a supported AI composer. On supported sites, you can select text from a chat response, right-click, and choose **Redact selected text with Redactor**; the preview can then be inserted into the draft.
 
-### Direct mode
-Direct mode is optional and disabled by default. When enabled, an explicit redactor command with recognized matches is replaced in the composer without opening the preview. Ordinary automatic detections still pause for approval.
+### Direct insert mode
+This optional mode applies only when a prompt begins with an explicit Redactor command. The first send is blocked, detected values are replaced directly in the composer, and the user must review and send the redacted draft. It does not silently auto-submit modified text.
 
-## Privacy design
-- Detection and replacement run locally in extension JavaScript.
-- No API calls or remote AI services are used by the redaction engine.
-- Original-to-placeholder mappings are held in \`chrome.storage.session\` for the current browser session, not persistent local storage.
-- Mappings are only used when the user explicitly selects restoration.
-- The extension does not read chat history or send page text to a project server.
+## Detection coverage
+Patterns include private keys, JWT-like strings, OpenAI-style keys, Stripe keys, Google API keys, GitHub tokens, Slack tokens, AWS access-key IDs, bearer tokens, credential key/value pairs, structurally plausible US SSNs, emails, Luhn-valid card numbers, US phone numbers, street addresses, and long hexadecimal tokens.
 
-## Important limitations
-- Pattern-based detection is not comprehensive. It can miss names, unusual identifiers, context-dependent secrets, and data that does not match supported patterns.
-- False positives are possible. Always inspect the preview.
-- This is not a guarantee that sensitive data will never reach an AI provider. Test the extension on each website and keep approval mode enabled.
-- AI command recognition is local phrase detection, not a native plugin/tool call. AI services do not receive direct access to the extension.
-- The extension edits the visible composer and does not modify previous chat messages or uploaded files.
-- Some rich-text composers may change their markup or event handling. Platform adapters may need maintenance.
-- Placeholder restoration is session-only. Clearing browser session data or ending the session removes the mapping.
+Pattern matching is not comprehensive. It may miss names, uncommon identifiers, credentials in unusual formats, other countries' personal identifiers, and context-dependent sensitive facts. False positives are also possible. Always review the result.
+
+## Local data and privacy
+- Detection and replacement run in extension JavaScript. The redaction engine does not call a remote AI service or project server.
+- Reversible placeholder mappings are stored in \`chrome.storage.session\`, local to the browser extension session and **not encrypted by this project**.
+- Mappings expire after one hour, are capped by count and storage size, and can be cleared in the popup.
+- Do not treat session storage as a password vault. Someone with access to the browser profile or extension debugging context may be able to inspect extension data.
+- The extension only processes text from the supported composer or text you explicitly select/paste; it does not scan chat history or uploaded files.
+
+## Known limitations
+- This is a browser extension prototype, not a native ChatGPT/Gemini/Claude plugin or API integration.
+- Command recognition is local phrase matching. It does not grant the AI model a tool call.
+- Response text is redacted when the user selects it and invokes the context-menu action; automatic whole-response scanning is not implemented.
+- Provider-specific composer controls vary and have not yet been validated against every live site/version.
+- The extension does not guarantee that all sensitive data will be detected or blocked. Keep approval mode enabled for normal use.
+- The explicit **Send original** action intentionally bypasses redaction; use it only after checking the text.
 
 ## Tests
-Requires Node.js 20 or later. Run:
+Requires Node.js 20 or later:
 
 \`\`\`sh
-node --test test-redactor.test.mjs
+node --test test-redactor.test.mjs test-extension.test.mjs
 \`\`\`
 
-The tests cover pattern recognition, overlap handling, Luhn validation, restoration, and local command recognition.
+CI runs both suites on pushes and pull requests.
 
 ## Project files
 - \`manifest.json\` — extension configuration
-- \`background.js\` — context menu and session-only mapping storage
-- \`redactor.js\` — reusable local detection and replacement engine
-- \`content.js\` — AI-site composer monitoring and approval UI
+- \`background.js\` — context menu, settings, and bounded session-only mappings
+- \`redactor.js\` — shared local detection and replacement engine
+- \`content.js\` — AI composer adapters, send guard, selection workflow, and approval UI
 - \`popup.html\`, \`popup.css\`, \`popup.js\` — manual redaction and settings
-- \`test-redactor.test.mjs\` — unit tests
+- \`test-redactor.test.mjs\`, \`test-extension.test.mjs\` — automated tests
 - \`text-viewer.html\` — original standalone viewer, preserved

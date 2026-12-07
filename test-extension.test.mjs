@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import vm from "node:vm";
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("Manifest V3 declares required runtime files", function () {
+  const manifest = JSON.parse(read("./manifest.json"));
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.permissions.includes("storage"));
+  assert.ok(manifest.permissions.includes("contextMenus"));
+  assert.ok(existsSync(new URL(manifest.background.service_worker, import.meta.url)));
+  assert.ok(existsSync(new URL(manifest.action.default_popup, import.meta.url)));
+  for (const script of manifest.content_scripts[0].js) {
+    assert.ok(existsSync(new URL("./" + script, import.meta.url)), "missing content script " + script);
+  }
+});
+test("extension JavaScript files parse successfully", function () {
+  for (const path of ["redactor.js", "background.js", "content.js", "popup.js"]) {
+    assert.doesNotThrow(() => new vm.Script(read("./" + path), { filename: path }), path);
+  }
+});
+test("supported AI sites are included in the content script match list", function () {
+  const manifest = JSON.parse(read("./manifest.json"));
+  const matches = manifest.content_scripts[0].matches.join(" ");
+  for (const host of ["chatgpt.com", "gemini.google.com", "claude.ai", "copilot.microsoft.com", "perplexity.ai"]) {
+    assert.ok(matches.includes(host), "manifest missing " + host);
+  }
+});
+test("permissions are restricted to storage and context menus", function () {
+  const manifest = JSON.parse(read("./manifest.json"));
+  assert.deepEqual(manifest.permissions, ["storage", "contextMenus"]);
+});

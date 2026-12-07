@@ -16,7 +16,7 @@ button.quiet{background:#eef2f7}
 .result-heading{display:flex;justify-content:space-between;align-items:center;margin-top:13px}
 .result-heading label{margin-bottom:6px}
 #count{font-size:10px;color:#64748b;text-align:right}
-.settings{border-top:1px solid #e2e8f0;margin-top:15px;padding-top:11px}
+.settings,.session{border-top:1px solid #e2e8f0;margin-top:15px;padding-top:11px}
 h2{margin:0 0 7px;font-size:12px}
 .toggle{display:flex;align-items:center;gap:7px;font-weight:500;margin:7px 0}
 .toggle input{margin:0}
