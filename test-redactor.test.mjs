@@ -75,6 +75,8 @@ test("restores replacement metacharacters literally", function () {
 test("recognizes imperative redactor commands, not discussions", function () {
   assert.equal(Redactor.isRedactorCommand("Use the redactor to redact this first"), true);
   assert.equal(Redactor.isRedactorCommand("Please use Redactor on the following text"), true);
+  assert.equal(Redactor.isRedactorCommand("Could you use the redactor on this draft?"), true);
+  assert.equal(Redactor.isRedactorCommand("Can you please redact the following using my redactor?"), true);
   assert.equal(Redactor.isRedactorCommand("ChatGPT, use the redactor on this draft"), true);
   assert.equal(Redactor.isRedactorCommand("Please summarize this article"), false);
   assert.equal(Redactor.isRedactorCommand("I do not want you to use the redactor"), false);

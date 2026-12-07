@@ -26,6 +26,15 @@
     return element.matches("[contenteditable='true'],[role='textbox'][contenteditable='true'],.ql-editor");
   }
   function isSupportedComposer(element) { return isEditable(element) && element.matches(selectorsForHost()); }
+  function queryComposer(container) {
+    if (!container) return null;
+    const selectors = selectorsForHost().split(",");
+    for (const selector of selectors) {
+      const candidate = container.querySelector(selector.trim());
+      if (isSupportedComposer(candidate)) return candidate;
+    }
+    return null;
+  }
   function findComposer(from) {
     if (isSupportedComposer(from)) return from;
     if (from && from.closest) {
@@ -34,7 +43,7 @@
     }
     if (isSupportedComposer(document.activeElement)) return document.activeElement;
     const main = document.querySelector("main") || document.body;
-    return main ? main.querySelector(selectorsForHost()) : null;
+    return queryComposer(main);
   }
   function readText(element) {
     if (!element) return "";

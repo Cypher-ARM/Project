@@ -105,8 +105,8 @@
 
   function isRedactorCommand(input) {
     const text = String(input == null ? "" : input);
-    return /^\s*(?:(?:hey|please)\s+)?(?:(?:chatgpt|gemini|claude|copilot)[,:\s]+)?(?:use|run|apply|activate|invoke)\s+(?:the\s+)?(?:privacy\s+)?redactor\b/i.test(text) ||
-      /^\s*(?:please\s+)?redact\s+(?:this|the following|that)\s+(?:with|using)\s+(?:my\s+)?redactor\b/i.test(text);
+    return /^\s*(?:(?:hey|please)\s+)?(?:(?:chatgpt|gemini|claude|copilot)[,:\s]+)?(?:(?:can|could)\s+you\s+)?(?:please\s+)?(?:use|run|apply|activate|invoke)\s+(?:the\s+)?(?:privacy\s+)?redactor\b/i.test(text) ||
+      /^\s*(?:(?:can|could)\s+you\s+)?(?:please\s+)?redact\s+(?:this|the following|that)\s+(?:with|using)\s+(?:my\s+)?redactor\b/i.test(text);
   }
 
   function makeMappingId() {
