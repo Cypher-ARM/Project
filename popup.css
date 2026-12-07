@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+body{margin:0;width:370px;background:#f8fafc;color:#172033;font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{padding:16px}
+header{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+.mark{width:36px;height:36px;border-radius:11px;background:#1d4ed8;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+h1{margin:0;font-size:17px;line-height:1.2}
+header p{margin:3px 0 0;color:#64748b;font-size:11px}
+label{display:block;font-weight:650;margin:10px 0 6px}
+textarea{width:100%;min-height:84px;resize:vertical;border:1px solid #cbd5e1;border-radius:9px;padding:10px;background:white;color:#172033;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+#result{min-height:95px;background:#f1f5f9}
+.row{display:flex;gap:8px;margin-top:9px}
+button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;padding:9px 11px;font:650 11px system-ui;cursor:pointer;flex:1}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.quiet{background:#eef2f7}
+.result-heading{display:flex;justify-content:space-between;align-items:center;margin-top:13px}
+.result-heading label{margin-bottom:6px}
+#count{font-size:10px;color:#64748b;text-align:right}
+.settings{border-top:1px solid #e2e8f0;margin-top:15px;padding-top:11px}
+h2{margin:0 0 7px;font-size:12px}
+.toggle{display:flex;align-items:center;gap:7px;font-weight:500;margin:7px 0}
+.toggle input{margin:0}
+select{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;font:11px system-ui}
+.note,footer{font-size:10px;line-height:1.45;color:#64748b}
+.note{margin:7px 0 0}
+footer{margin-top:13px}
+#status{min-height:15px;margin-top:7px;font-size:11px;color:#1d4ed8}

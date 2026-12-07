@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Redactor — AI Privacy Assistant",
+  "version": "1.0.0",
+  "description": "Detect and redact sensitive information locally before it reaches AI chat services.",
+  "permissions": ["storage", "contextMenus", "activeTab"],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://gemini.google.com/*",
+    "https://claude.ai/*",
+    "https://copilot.microsoft.com/*",
+    "https://www.perplexity.ai/*",
+    "https://perplexity.ai/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Redactor", "default_popup": "popup.html" },
+  "content_scripts": [{
+    "matches": [
+      "https://chatgpt.com/*",
+      "https://chat.openai.com/*",
+      "https://gemini.google.com/*",
+      "https://claude.ai/*",
+      "https://copilot.microsoft.com/*",
+      "https://www.perplexity.ai/*",
+      "https://perplexity.ai/*"
+    ],
+    "js": ["redactor.js", "content.js"],
+    "run_at": "document_idle"
+  }]
+}
