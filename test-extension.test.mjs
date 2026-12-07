@@ -40,6 +40,11 @@ test("popup treats an expired restore mapping as unavailable", function () {
   assert.match(popup, /session mapping expired or was cleared/);
   assert.ok(popup.includes('response && response.ok && typeof response.text === "string"'));
 });
+test("send-button fallback prefers the last active composer over the first page match", function () {
+  const content = read("./content.js");
+  assert.ok(content.includes("isSupportedComposer(activeComposer) && document.contains(activeComposer)"));
+  assert.ok(content.indexOf("isSupportedComposer(activeComposer)") < content.indexOf("isSupportedComposer(document.activeElement)"));
+});
 test("direct mode records an exact redacted draft for one subsequent send", function () {
   const content = read("./content.js");
   assert.match(content, /if \(directReadyText && text === directReadyText\) return/);

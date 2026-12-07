@@ -50,6 +50,7 @@
       const found = from.closest(selectorsForHost());
       if (isSupportedComposer(found)) return found;
     }
+    if (isSupportedComposer(activeComposer) && document.contains(activeComposer)) return activeComposer;
     if (isSupportedComposer(document.activeElement)) return document.activeElement;
     const main = document.querySelector("main") || document.body;
     return queryComposer(main);
