@@ -37,7 +37,7 @@ test("content scripts refresh settings when extension storage changes", function
 });
 test("popup treats an expired restore mapping as unavailable", function () {
   const popup = read("./popup.js");
-  assert.match(popup, /session mapping expired or was cleared/);
+  assert.match(popup, /restore mapping expired or was cleared/);
   assert.ok(popup.includes('response && response.ok && typeof response.text === "string"'));
 });
 test("send-button fallback prefers the last active composer over the first page match", function () {
