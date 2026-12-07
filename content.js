@@ -63,6 +63,11 @@
     return true;
   }
 
+  function armSendBypass() {
+    armSendBypass();
+    window.setTimeout(function () { bypassNextSend = false; }, 0);
+  }
+
   function getSendButton(composer) {
     const form = composer && composer.closest("form");
     if (form) {
@@ -124,7 +129,7 @@
       if (!activeComposer || !latestResult) return;
       writeText(activeComposer, overlay.querySelector("#redactor-preview").value);
       closePreview();
-      bypassNextSend = true;
+      armSendBypass();
       const sendButton = getSendButton(activeComposer);
       if (sendButton) sendButton.click();
       else {
@@ -152,7 +157,7 @@
     root.querySelector("#redactor-original").addEventListener("click", function () {
       if (!activeComposer) return;
       closePreview();
-      bypassNextSend = true;
+      armSendBypass();
       const sendButton = getSendButton(activeComposer);
       if (sendButton) sendButton.click();
       else {
@@ -227,10 +232,7 @@
   }
 
   function interceptSend(event, composer) {
-    if (bypassNextSend) {
-      bypassNextSend = false;
-      return;
-    }
+    if (bypassNextSend) return;
     if (!composer) return;
     const text = readText(composer);
     if (!text.trim()) return;
@@ -281,7 +283,7 @@
       (target.getAttribute("data-testid") || "") + " " +
       (target.getAttribute("type") || "")
     );
-    if ((form && form.contains(target)) || likelySend) {
+    if (likelySend) {
       if (readText(composer).trim()) interceptSend(event, composer);
     }
   }, true);
