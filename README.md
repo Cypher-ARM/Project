@@ -37,7 +37,7 @@ Open the extension popup, paste text, and choose **Preview redaction**. Copy the
 This optional mode applies only when a prompt begins with an explicit Redactor command. The first send is blocked, detected values are replaced directly in the composer, and the user must review and send the redacted draft. It does not silently auto-submit modified text.
 
 ## Detection coverage
-Patterns include private keys, JWT-like strings, OpenAI-style keys, Stripe keys, Google API keys, GitHub tokens, Slack tokens, AWS access-key IDs, bearer tokens, credential key/value pairs, structurally plausible US SSNs, emails, Luhn-valid card numbers, US phone numbers, street addresses, and long hexadecimal tokens.
+Patterns include private keys, JWT-like strings, OpenAI-style keys, Stripe keys, Google API keys, GitHub tokens, Slack tokens, AWS access-key IDs, bearer tokens, credential key/value pairs, structurally plausible US SSNs, emails, Luhn-valid card numbers, US phone numbers, and street addresses. Generic hexadecimal strings are intentionally not classified as secrets because that creates false positives on hashes and identifiers; label a hex credential (for example, `api_key=...`) for key/value detection.
 
 Pattern matching is not comprehensive. It may miss names, uncommon identifiers, credentials in unusual formats, other countries' personal identifiers, and context-dependent sensitive facts. False positives are also possible. Always review the result.
 
@@ -52,6 +52,9 @@ Pattern matching is not comprehensive. It may miss names, uncommon identifiers, 
 - This is a browser extension prototype, not a native ChatGPT/Gemini/Claude plugin or API integration.
 - Command recognition is local phrase matching. It does not grant the AI model a tool call.
 - Response text is redacted when the user selects it and invokes the context-menu action; automatic whole-response scanning is not implemented.
+- Send interception is scoped to supported composers found inside the submitted form; controls outside a matching form may require pressing Enter or manually reviewing the replaced draft.
+- The content script maintains one active-composer state per tab; pages with multiple simultaneous composers are not fully isolated from one another.
+- CI currently runs detector, manifest, and storage regression tests. It does not yet run browser-level extension tests against mocked or live AI composer pages.
 - Provider-specific composer controls vary and have not yet been validated against every live site/version.
 - The extension does not guarantee that all sensitive data will be detected or blocked. Keep approval mode enabled for normal use.
 - The explicit **Send original** action intentionally bypasses redaction; use it only after checking the text.

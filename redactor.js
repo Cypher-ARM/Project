@@ -14,9 +14,8 @@
     { type: "SSN", priority: 110, regex: /\b\d{3}-\d{2}-\d{4}\b/g, validate: isValidSsn },
     { type: "EMAIL", priority: 105, regex: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
     { type: "CARD", priority: 100, regex: /\b(?:\d[ -]*?){13,19}\b/g, validate: isValidCard },
-    { type: "PHONE", priority: 90, regex: /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g },
+    { type: "PHONE", priority: 90, regex: /(?<!\d)(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g },
     { type: "ADDRESS", priority: 80, regex: /\b\d{1,6}\s+[A-Z0-9.' -]{2,48}\s(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl)\b/gi },
-    { type: "TOKEN", priority: 60, regex: /\b[a-f0-9]{40,}\b/gi }
   ];
 
   function isValidCard(value) {

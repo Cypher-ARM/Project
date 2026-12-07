@@ -96,3 +96,20 @@ test("does not mutate caller input", function () {
 test("creates cryptographically random mapping identifiers", function () {
   assert.match(Redactor.makeMappingId(), /^[a-f0-9]{24}$/);
 });
+
+test("does not redact generic hexadecimal hashes or identifiers", function () {
+  const sha1 = "a".repeat(40);
+  const sha256 = "b".repeat(64);
+  const uuid = "12345678123456781234567812345678";
+  const input = "hash=" + sha1 + " digest=" + sha256 + " uuid=" + uuid;
+  const result = Redactor.redactText(input);
+  assert.equal(result.total, 0);
+  assert.equal(result.text, input);
+});
+
+test("does not extract a phone number from inside a longer numeric identifier", function () {
+  const input = "Order reference 512555018299";
+  const result = Redactor.redactText(input);
+  assert.equal(result.total, 0);
+  assert.equal(result.text, input);
+});

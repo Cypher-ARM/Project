@@ -4,6 +4,9 @@
   "version": "1.2.0",
   "minimum_chrome_version": "102",
   "description": "Detect and redact sensitive information locally before it reaches AI chat services.",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "permissions": [
     "storage",
     "contextMenus"

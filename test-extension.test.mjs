@@ -55,3 +55,12 @@ test("permissions are restricted to storage and context menus", function () {
   const manifest = JSON.parse(read("./manifest.json"));
   assert.deepEqual(manifest.permissions, ["storage", "contextMenus"]);
 });
+
+test("send interception does not fall back to a stale composer for unrelated forms", function () {
+  const content = read("./content.js");
+  assert.ok(content.includes("function findComposer(from, allowFallback = true)"));
+  assert.ok(content.includes("if (!allowFallback) return null;"));
+  assert.ok(content.includes('findComposer(event.target, false)'));
+  assert.match(content, /function getSendButton\(composer\)[\s\S]*?if \(!form\) return null;/);
+  assert.doesNotMatch(content, /return document\.querySelector\("button\[aria-label\*=/);
+});

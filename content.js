@@ -44,12 +44,23 @@
     }
     return null;
   }
-  function findComposer(from) {
+  function findComposer(from, allowFallback = true) {
     if (isSupportedComposer(from)) return from;
+    if (from && typeof from.querySelector === "function") {
+      const contained = queryComposer(from);
+      if (contained) return contained;
+    }
     if (from && from.closest) {
       const found = from.closest(selectorsForHost());
       if (isSupportedComposer(found)) return found;
+      const form = from.matches && from.matches("form") ? from : from.closest("form");
+      if (form) {
+        const formComposer = queryComposer(form);
+        if (formComposer) return formComposer;
+      }
     }
+    // Submit/click events must not fall back to a stale editor elsewhere on the page.
+    if (!allowFallback) return null;
     if (isSupportedComposer(activeComposer) && document.contains(activeComposer)) return activeComposer;
     if (isSupportedComposer(document.activeElement)) return document.activeElement;
     const main = document.querySelector("main") || document.body;
@@ -78,11 +89,9 @@
   }
   function getSendButton(composer) {
     const form = composer && composer.closest("form");
-    if (form) {
-      const button = form.querySelector("button[type='submit'],button[aria-label*='send' i],[data-testid*='send' i]");
-      if (button) return button;
-    }
-    return document.querySelector("button[aria-label*='send' i],button[data-testid*='send' i]");
+    if (!form) return null;
+    const buttons = form.querySelectorAll("button[type='submit'],button[aria-label*='send' i],[data-testid*='send' i]");
+    return Array.from(buttons).find(button => !button.disabled && !button.hidden) || null;
   }
   function stopSend(event) {
     event.preventDefault();
@@ -292,7 +301,7 @@
     if (composer && readText(composer).trim()) interceptSend(event, composer);
   }, true);
   document.addEventListener("submit", event => {
-    const composer = findComposer(event.target);
+    const composer = findComposer(event.target, false);
     if (composer) interceptSend(event, composer);
   }, true);
   document.addEventListener("click", event => {
@@ -304,7 +313,7 @@
       (target.getAttribute("type") || "")
     );
     if (!likelySend) return;
-    const composer = findComposer();
+    const composer = findComposer(target, false);
     if (composer && readText(composer).trim()) interceptSend(event, composer);
   }, true);
 
@@ -318,13 +327,27 @@
       return true;
     }
     if (message.type === "clear-local-state") {
+      window.clearTimeout(scanTimer);
+      window.clearTimeout(directReadyTimer);
+      scanTimer = null;
+      directReadyTimer = null;
+      directReadyText = null;
+      bypassNextSend = false;
+      activeComposer = null;
       latestText = "";
       latestResult = null;
       latestMappingId = null;
       latestMappingTokens = [];
       draftHasRedaction = false;
-      if (overlay) overlay.style.display = "none";
-      if (badge) badge.style.display = "none";
+      if (overlay) {
+        overlay.style.display = "none";
+        const preview = overlay.querySelector("#redactor-preview");
+        if (preview) preview.value = "";
+      }
+      if (badge) {
+        badge.style.display = "none";
+        badge.textContent = "Redactor";
+      }
       sendResponse({ ok: true });
       return true;
     }
