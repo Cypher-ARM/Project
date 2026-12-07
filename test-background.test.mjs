@@ -60,7 +60,7 @@ test("caps retained mappings to the newest twenty", async function () {
   const latest = "14".padStart(24, "0");
   const oldest = "0".repeat(24);
   assert.equal(await context.restoreWithMapping(latest, "[EMAIL_1]"), "value20@example.com");
-  assert.equal(await context.restoreWithMapping(oldest, "[EMAIL_1]"), "[EMAIL_1]");
+  assert.equal(await context.restoreWithMapping(oldest, "[EMAIL_1]"), null);
 });
 
 test("session clear message removes all restore data", async function () {
@@ -74,4 +74,26 @@ test("session clear message removes all restore data", async function () {
   assert.equal(Object.hasOwn(state.session, "redactorMappings"), false);
   assert.equal(Object.hasOwn(state.session, "redactorMappingIds"), false);
   assert.equal(Object.hasOwn(state.session, "redactorLastMappingId"), false);
+});
+
+test("serializes concurrent mapping writes without losing records", async function () {
+  const { context } = makeHarness();
+  await Promise.all([
+    context.storeMapping("d".repeat(24), { "[EMAIL_1]": "one@example.com" }),
+    context.storeMapping("e".repeat(24), { "[EMAIL_1]": "two@example.com" }),
+    context.storeMapping("f".repeat(24), { "[EMAIL_1]": "three@example.com" })
+  ]);
+  assert.equal(await context.restoreWithMapping("d".repeat(24), "[EMAIL_1]"), "one@example.com");
+  assert.equal(await context.restoreWithMapping("e".repeat(24), "[EMAIL_1]"), "two@example.com");
+  assert.equal(await context.restoreWithMapping("f".repeat(24), "[EMAIL_1]"), "three@example.com");
+});
+
+test("expired or malformed restore mappings fail closed", async function () {
+  const { context, state } = makeHarness();
+  state.session.redactorMappings = {
+    old: { savedAt: 1, mapping: { "[EMAIL_1]": "old@example.com" } },
+    malformed: { savedAt: Date.now(), mapping: "not-an-object" }
+  };
+  assert.equal(await context.restoreWithMapping("old", "[EMAIL_1]"), null);
+  assert.equal(await context.restoreWithMapping("malformed", "[EMAIL_1]"), null);
 });

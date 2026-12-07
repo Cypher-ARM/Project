@@ -60,8 +60,16 @@ restoreButton.addEventListener("click", async function () {
   if (!hasPreview || !lastMappingId) return;
   try {
     const response = await chrome.runtime.sendMessage({ type: "restore-text", mappingId: lastMappingId, text: result.value });
-    if (response && response.ok) { source.value = response.text; announce("Original text restored in this popup."); }
-    else announce("The session mapping is no longer available.");
+    if (response && response.ok && typeof response.text === "string") {
+      source.value = response.text;
+      result.value = response.text;
+      hasPreview = false;
+      copyButton.disabled = true;
+      insertButton.disabled = true;
+      restoreButton.disabled = true;
+      lastMappingId = null;
+      announce("Original text restored in this popup.");
+    } else announce("The session mapping expired or was cleared; the original cannot be restored.");
   } catch (_) { announce("Could not restore this session mapping."); }
 });
 document.getElementById("clear").addEventListener("click", function () {

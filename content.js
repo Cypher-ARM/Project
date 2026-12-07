@@ -18,7 +18,15 @@
   let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft", draftHasRedaction = false;
   let directReadyText = null, directReadyTimer = null;
 
-  chrome.runtime.sendMessage({ type: "redactor-settings" }).then(result => { if (result) settings = result; }).catch(() => {});
+  function applySettings(value) {
+    if (!value || typeof value !== "object") return;
+    settings = { autoProtect: value.autoProtect !== false, mode: value.mode === "direct" ? "direct" : "approval" };
+  }
+  chrome.runtime.sendMessage({ type: "redactor-settings" }).then(applySettings).catch(() => {});
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || (!changes.autoProtect && !changes.mode)) return;
+    chrome.runtime.sendMessage({ type: "redactor-settings" }).then(applySettings).catch(() => {});
+  });
 
   function selectorsForHost() { return HOST_SELECTORS[location.hostname] || FALLBACK_SELECTORS; }
   function isEditable(element) {

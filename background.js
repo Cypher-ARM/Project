@@ -60,7 +60,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   return false;
 });
 
-async function storeMapping(mappingId, mapping) {
+let mappingWriteQueue = Promise.resolve();
+function storeMapping(mappingId, mapping) {
+  const operation = mappingWriteQueue.then(() => storeMappingInternal(mappingId, mapping));
+  mappingWriteQueue = operation.catch(() => {});
+  return operation;
+}
+
+async function storeMappingInternal(mappingId, mapping) {
   if (!/^[a-f0-9]{24}$/.test(String(mappingId || ""))) throw new Error("Invalid mapping ID");
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error("Invalid mapping");
   const entries = Object.entries(mapping);
@@ -92,9 +99,7 @@ async function restoreWithMapping(mappingId, input) {
   const id = mappingId || data.redactorLastMappingId;
   const record = data.redactorMappings && data.redactorMappings[id];
   let text = String(input == null ? "" : input);
-  if (!record) return text;
-  const savedAt = record.savedAt || Date.now();
-  if (Date.now() - savedAt > MAPPING_TTL_MS) return text;
+  if (!record || !Number.isFinite(record.savedAt) || Date.now() - record.savedAt < 0 || Date.now() - record.savedAt > MAPPING_TTL_MS) return null;
   const mapping = record.mapping || record;
   for (const placeholder of Object.keys(mapping).sort((a, b) => b.length - a.length)) {
     const special = ".+*?^$()[]{}|\\";
