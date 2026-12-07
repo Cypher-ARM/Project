@@ -1,35 +1,22 @@
 "use strict";
-
 const MENU_ID = "redactor-selection";
+const MAX_MAPPING_BYTES = 512 * 1024;
+const MAX_TOTAL_BYTES = 2 * 1024 * 1024;
+const MAX_MAPPINGS = 20;
+const MAPPING_TTL_MS = 60 * 60 * 1000;
+const ALLOWED_URLS = [
+  "https://chatgpt.com/*", "https://chat.openai.com/*", "https://gemini.google.com/*",
+  "https://claude.ai/*", "https://copilot.microsoft.com/*", "https://www.perplexity.ai/*", "https://perplexity.ai/*"
+];
 
 chrome.runtime.onInstalled.addListener(async function () {
   chrome.contextMenus.removeAll(function () {
-    chrome.contextMenus.create({
-      id: MENU_ID,
-      title: "Redact selected text with Redactor",
-      contexts: ["selection"],
-      documentUrlPatterns: [
-        "https://chatgpt.com/*",
-        "https://chat.openai.com/*",
-        "https://gemini.google.com/*",
-        "https://claude.ai/*",
-        "https://copilot.microsoft.com/*",
-        "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*"
-      ]
-    });
+    chrome.contextMenus.create({ id: MENU_ID, title: "Redact selected text with Redactor", contexts: ["selection"], documentUrlPatterns: ALLOWED_URLS });
   });
-
   const current = await chrome.storage.local.get(["autoProtect", "mode"]);
-  await chrome.storage.local.set({
-    autoProtect: current.autoProtect !== false,
-    mode: current.mode === "direct" ? "direct" : "approval"
-  });
-
+  await chrome.storage.local.set({ autoProtect: current.autoProtect !== false, mode: current.mode === "direct" ? "direct" : "approval" });
   if (chrome.storage.session && chrome.storage.session.setAccessLevel) {
-    try {
-      await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
-    } catch (_) {}
+    try { await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }); } catch (_) {}
   }
 });
 
@@ -39,34 +26,31 @@ chrome.contextMenus.onClicked.addListener(function (info, tab) {
 });
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
-  if (!message || typeof message.type !== "string") return false;
-
+  if (!message || sender.id !== chrome.runtime.id || typeof message.type !== "string") return false;
   if (message.type === "store-mapping") {
     storeMapping(message.mappingId, message.mapping)
-      .then(function () { sendResponse({ ok: true }); })
-      .catch(function () { sendResponse({ ok: false }); });
+      .then(() => sendResponse({ ok: true }))
+      .catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
-
   if (message.type === "restore-text") {
     restoreWithMapping(message.mappingId, message.text)
-      .then(function (text) { sendResponse({ ok: true, text }); })
-      .catch(function () { sendResponse({ ok: false }); });
+      .then(text => sendResponse({ ok: true, text }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   }
-
+  if (message.type === "clear-mappings") {
+    chrome.storage.session.remove(["redactorMappings", "redactorMappingIds", "redactorLastMappingId"])
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
   if (message.type === "redactor-settings") {
-    chrome.storage.local.get(["autoProtect", "mode"]).then(function (settings) {
-      sendResponse({
-        autoProtect: settings.autoProtect !== false,
-        mode: settings.mode === "direct" ? "direct" : "approval"
-      });
-    }).catch(function () {
-      sendResponse({ autoProtect: true, mode: "approval" });
-    });
+    chrome.storage.local.get(["autoProtect", "mode"]).then(settings => {
+      sendResponse({ autoProtect: settings.autoProtect !== false, mode: settings.mode === "direct" ? "direct" : "approval" });
+    }).catch(() => sendResponse({ autoProtect: true, mode: "approval" }));
     return true;
   }
-
   return false;
 });
 
@@ -75,39 +59,41 @@ async function storeMapping(mappingId, mapping) {
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error("Invalid mapping");
   const entries = Object.entries(mapping);
   if (entries.length > 100) throw new Error("Too many mapping entries");
-
-  const safeMapping = {};
+  const safeMapping = Object.create(null);
   for (const [key, value] of entries) {
-    if (!/^\[[A-Z_]+_[0-9]+\]$/.test(key) || typeof value !== "string" || value.length > 5000) {
-      throw new Error("Invalid mapping entry");
-    }
+    if (!/^\[[A-Z_]+_[0-9]+\]$/.test(key) || typeof value !== "string" || value.length > 20000) throw new Error("Invalid mapping entry");
     safeMapping[key] = value;
   }
+  const record = { mapping: safeMapping, savedAt: Date.now() };
+  if (new TextEncoder().encode(JSON.stringify(record)).length > MAX_MAPPING_BYTES) throw new Error("Mapping is too large");
 
   const data = await chrome.storage.session.get(["redactorMappings", "redactorMappingIds"]);
   const mappings = data.redactorMappings || {};
-  let ids = data.redactorMappingIds || [];
-  mappings[mappingId] = safeMapping;
-  ids = [mappingId].concat(ids.filter(function (id) { return id !== mappingId; })).slice(0, 30);
-  for (const id of Object.keys(mappings)) {
-    if (!ids.includes(id)) delete mappings[id];
-  }
-  await chrome.storage.session.set({
-    redactorMappings: mappings,
-    redactorMappingIds: ids,
-    redactorLastMappingId: mappingId
+  const now = Date.now();
+  let ids = (data.redactorMappingIds || []).filter(id => {
+    const item = mappings[id], savedAt = item && item.savedAt ? item.savedAt : now;
+    return item && now - savedAt <= MAPPING_TTL_MS;
   });
+  mappings[mappingId] = record;
+  ids = [mappingId].concat(ids.filter(id => id !== mappingId));
+  while (ids.length > MAX_MAPPINGS) delete mappings[ids.pop()];
+  while (ids.length && new TextEncoder().encode(JSON.stringify(mappings)).length > MAX_TOTAL_BYTES) delete mappings[ids.pop()];
+  await chrome.storage.session.set({ redactorMappings: mappings, redactorMappingIds: ids, redactorLastMappingId: mappingId });
 }
 
 async function restoreWithMapping(mappingId, input) {
   const data = await chrome.storage.session.get(["redactorMappings", "redactorLastMappingId"]);
   const id = mappingId || data.redactorLastMappingId;
-  const mapping = data.redactorMappings && data.redactorMappings[id];
+  const record = data.redactorMappings && data.redactorMappings[id];
   let text = String(input == null ? "" : input);
-  if (!mapping) return text;
-  for (const placeholder of Object.keys(mapping).sort(function (a, b) { return b.length - a.length; })) {
-    const escaped = placeholder.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
-    text = text.replace(new RegExp(escaped, "g"), function () { return mapping[placeholder]; });
+  if (!record) return text;
+  const savedAt = record.savedAt || Date.now();
+  if (Date.now() - savedAt > MAPPING_TTL_MS) return text;
+  const mapping = record.mapping || record;
+  for (const placeholder of Object.keys(mapping).sort((a, b) => b.length - a.length)) {
+    const special = ".+*?^$()[]{}|\\";
+    const escaped = Array.from(placeholder, ch => special.includes(ch) ? "\\" + ch : ch).join("");
+    text = text.replace(new RegExp(escaped, "g"), () => mapping[placeholder]);
   }
   return text;
 }
