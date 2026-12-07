@@ -16,6 +16,7 @@
   let settings = { autoProtect: true, mode: "approval" };
   let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null, latestMappingTokens = [];
   let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft", draftHasRedaction = false;
+  let directReadyText = null, directReadyTimer = null;
 
   chrome.runtime.sendMessage({ type: "redactor-settings" }).then(result => { if (result) settings = result; }).catch(() => {});
 
@@ -233,6 +234,13 @@
   function interceptSend(event, composer) {
     if (bypassNextSend || !isSupportedComposer(composer)) return;
     const text = readText(composer);
+    // The first send in direct mode is paused while placeholders are inserted.
+    // Let the user's next send pass through all capture-phase guards.
+    if (directReadyText && text === directReadyText) return;
+    if (directReadyText && text !== directReadyText) {
+      directReadyText = null;
+      window.clearTimeout(directReadyTimer);
+    }
     if (!text.trim()) return;
     const result = Redactor.redactText(text);
     const command = Redactor.isRedactorCommand(text);
@@ -245,6 +253,9 @@
       saveMapping(result);
       draftHasRedaction = Object.keys(result.mapping).some(token => result.text.includes(token));
       latestText = result.text;
+      directReadyText = readText(composer);
+      window.clearTimeout(directReadyTimer);
+      directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 10000);
       showToast("Redacted draft inserted. Review it, then send again.");
       return;
     }
@@ -254,6 +265,10 @@
 
   document.addEventListener("input", event => {
     if (!isSupportedComposer(event.target)) return;
+    if (directReadyText && readText(event.target) !== directReadyText) {
+      directReadyText = null;
+      window.clearTimeout(directReadyTimer);
+    }
     activeComposer = event.target;
     window.clearTimeout(scanTimer);
     scanTimer = window.setTimeout(() => scanComposer(event.target), 120);

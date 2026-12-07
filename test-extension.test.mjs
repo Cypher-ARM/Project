@@ -30,6 +30,12 @@ test("supported AI sites are included in the content script match list", functio
     assert.ok(matches.includes(host), "manifest missing " + host);
   }
 });
+test("direct mode records an exact redacted draft for one subsequent send", function () {
+  const content = read("./content.js");
+  assert.match(content, /if \(directReadyText && text === directReadyText\) return/);
+  assert.match(content, /directReadyText = readText\(composer\)/);
+  assert.match(content, /window\.clearTimeout\(directReadyTimer\)/);
+});
 test("permissions are restricted to storage and context menus", function () {
   const manifest = JSON.parse(read("./manifest.json"));
   assert.deepEqual(manifest.permissions, ["storage", "contextMenus"]);
