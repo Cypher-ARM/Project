@@ -41,7 +41,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
   if (message.type === "clear-mappings") {
     chrome.storage.session.remove(["redactorMappings", "redactorMappingIds", "redactorLastMappingId"])
-      .then(() => sendResponse({ ok: true }))
+      .then(async function () {
+        try {
+          const tabs = await chrome.tabs.query({ url: ALLOWED_URLS });
+          await Promise.all(tabs.map(tab => chrome.tabs.sendMessage(tab.id, { type: "clear-local-state" }).catch(() => {})));
+        } catch (_) {}
+        sendResponse({ ok: true });
+      })
       .catch(() => sendResponse({ ok: false }));
     return true;
   }

@@ -63,6 +63,11 @@ test("does not collide with literal placeholders", function () {
   assert.equal(result.text, "Literal [EMAIL_1], contact [EMAIL_2]");
   assert.equal(Redactor.restoreText(result.text, result.mapping), "Literal [EMAIL_1], contact person@example.com");
 });
+test("redacts a credential value even when it equals its field name", function () {
+  const result = Redactor.redactText("password=password");
+  assert.equal(result.text, "password=[SECRET_1]");
+  assert.equal(result.mapping["[SECRET_1]"], "password");
+});
 test("restores replacement metacharacters literally", function () {
   const mapping = { "[EMAIL_1]": "value$&\\suffix@example.com" };
   assert.equal(Redactor.restoreText("Contact [EMAIL_1]", mapping), "Contact value$&\\suffix@example.com");

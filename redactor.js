@@ -46,7 +46,7 @@
         let value = match[0], start = match.index;
         if (pattern.capture) {
           value = match[pattern.capture];
-          start += match[0].indexOf(value);
+          start += match[0].lastIndexOf(value);
         }
         if (value && (!pattern.validate || pattern.validate(value))) {
           candidates.push({ type: pattern.type, value, start, end: start + value.length, priority: pattern.priority });

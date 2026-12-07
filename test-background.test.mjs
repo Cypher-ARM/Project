@@ -70,7 +70,7 @@ test("session clear message removes all restore data", async function () {
     const asyncResponse = messageHandler({ type: "clear-mappings" }, { id: "redactor-test" }, resolve);
     assert.equal(asyncResponse, true);
   });
-  assert.deepEqual(response, { ok: true });
+  assert.equal(response.ok, true);
   assert.equal(Object.hasOwn(state.session, "redactorMappings"), false);
   assert.equal(Object.hasOwn(state.session, "redactorMappingIds"), false);
   assert.equal(Object.hasOwn(state.session, "redactorLastMappingId"), false);

@@ -15,7 +15,7 @@
   };
   let settings = { autoProtect: true, mode: "approval" };
   let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null, latestMappingTokens = [];
-  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft";
+  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft", draftHasRedaction = false;
 
   chrome.runtime.sendMessage({ type: "redactor-settings" }).then(result => { if (result) settings = result; }).catch(() => {});
 
@@ -103,6 +103,7 @@
       if (!activeComposer) return;
       const replacement = overlay.querySelector("#redactor-preview").value;
       if (writeText(activeComposer, replacement)) {
+        draftHasRedaction = latestMappingTokens.some(token => replacement.includes(token));
         latestText = replacement;
         closePreview();
         showToast("Redacted text placed in the draft. Review it before sending.");
@@ -132,6 +133,9 @@
       try {
         const response = await chrome.runtime.sendMessage({ type: "restore-text", mappingId: latestMappingId, text: readText(activeComposer) });
         if (response && response.ok && writeText(activeComposer, response.text)) {
+          draftHasRedaction = false;
+          latestMappingId = null;
+          latestMappingTokens = [];
           latestText = response.text;
           closePreview();
           showToast("Last redaction restored in this draft.");
@@ -179,7 +183,8 @@
     activeComposer = composer || findComposer();
     latestText = text;
     latestResult = result || Redactor.redactText(text);
-    await saveMapping(latestResult);
+    const preserveDraftMapping = previewKind === "draft" && draftHasRedaction && latestMappingTokens.some(token => String(text).includes(token));
+    if (!preserveDraftMapping) await saveMapping(latestResult);
     const preview = overlay.querySelector("#redactor-preview");
     preview.value = latestResult.text;
     const count = overlay.querySelector("#redactor-count");
@@ -195,7 +200,7 @@
     overlay.querySelector("#redactor-send").hidden = !sending;
     overlay.querySelector("#redactor-original").hidden = !sending;
     overlay.querySelector("#redactor-replace").disabled = !activeComposer;
-    const canRestore = !!activeComposer && !!latestMappingId && latestMappingTokens.some(token => readText(activeComposer).includes(token));
+    const canRestore = previewKind === "draft" && draftHasRedaction && !!activeComposer && !!latestMappingId && latestMappingTokens.some(token => readText(activeComposer).includes(token));
     overlay.querySelector("#redactor-restore").hidden = !canRestore;
     overlay.querySelector("#redactor-restore").disabled = !canRestore;
   }
@@ -209,8 +214,10 @@
     latestText = text;
     latestResult = result;
     ensureUI();
-    if (result.total || command) {
-      badge.textContent = command ? "Redactor command detected · review" : "Redactor found " + result.total + " item(s)";
+    const mappingStillInDraft = draftHasRedaction && latestMappingTokens.some(token => text.includes(token));
+    draftHasRedaction = mappingStillInDraft;
+    if (result.total || command || mappingStillInDraft) {
+      badge.textContent = mappingStillInDraft ? "Redaction applied · click to manage" : (command ? "Redactor command detected · review" : "Redactor found " + result.total + " item(s)");
       badge.style.display = "block";
     } else badge.style.display = "none";
   }
@@ -227,6 +234,7 @@
       stopSend(event);
       writeText(composer, result.text);
       saveMapping(result);
+      draftHasRedaction = Object.keys(result.mapping).some(token => result.text.includes(token));
       latestText = result.text;
       showToast("Redacted draft inserted. Review it, then send again.");
       return;
@@ -269,6 +277,17 @@
       const selection = String(window.getSelection ? window.getSelection() : "").trim();
       const composer = findComposer();
       openPreview(composer, selection || readText(composer), null, "selection");
+      sendResponse({ ok: true });
+      return true;
+    }
+    if (message.type === "clear-local-state") {
+      latestText = "";
+      latestResult = null;
+      latestMappingId = null;
+      latestMappingTokens = [];
+      draftHasRedaction = false;
+      if (overlay) overlay.style.display = "none";
+      if (badge) badge.style.display = "none";
       sendResponse({ ok: true });
       return true;
     }
