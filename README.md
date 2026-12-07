@@ -60,7 +60,7 @@ Pattern matching is not comprehensive. It may miss names, uncommon identifiers, 
 Requires Node.js 20 or later:
 
 \`\`\`sh
-node --test test-redactor.test.mjs test-extension.test.mjs
+node --test test-redactor.test.mjs test-extension.test.mjs test-background.test.mjs
 \`\`\`
 
 CI runs both suites on pushes and pull requests.

@@ -14,7 +14,7 @@
     "perplexity.ai": "textarea,[contenteditable='true'],[role='textbox'][contenteditable='true']"
   };
   let settings = { autoProtect: true, mode: "approval" };
-  let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null;
+  let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null, latestMappingTokens = [];
   let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft";
 
   chrome.runtime.sendMessage({ type: "redactor-settings" }).then(result => { if (result) settings = result; }).catch(() => {});
@@ -80,20 +80,6 @@
     const root = document.createElement("div");
     root.id = "redactor-root";
     root.innerHTML = [
-      '<style>',
-      '#redactor-root{all:initial;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033}',
-      '#redactor-root *{box-sizing:border-box}',
-      '#redactor-badge{position:fixed;z-index:2147483000;right:18px;bottom:18px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#172033;padding:9px 13px;font:600 12px system-ui;box-shadow:0 4px 18px #0f172a20;cursor:pointer;display:none;max-width:80vw}',
-      '#redactor-panel{position:fixed;z-index:2147483001;inset:0;background:#0f172a99;display:none;align-items:center;justify-content:center;padding:18px}',
-      '#redactor-card{width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 22px 80px #0005;color:#172033}',
-      '#redactor-card h2{font:700 19px system-ui;margin:0 0 7px}',
-      '#redactor-card p{font:13px/1.5 system-ui;color:#475569;margin:0 0 14px}',
-      '#redactor-preview{width:100%;min-height:130px;max-height:38vh;resize:vertical;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;color:#172033;background:#f8fafc;white-space:pre-wrap}',
-      '.redactor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}',
-      '.redactor-actions button{border:0;border-radius:9px;padding:10px 13px;font:600 12px system-ui;cursor:pointer}',
-      '.redactor-primary{background:#1d4ed8;color:white}.redactor-secondary{background:#e2e8f0;color:#172033}.redactor-danger{background:#fee2e2;color:#991b1b}',
-      '#redactor-count{font:12px system-ui;color:#475569;margin-top:9px}',
-      '</style>',
       '<button id="redactor-badge" type="button">Redactor</button>',
       '<div id="redactor-panel" role="dialog" aria-modal="true" aria-labelledby="redactor-title">',
       '<div id="redactor-card"><h2 id="redactor-title">Review redaction</h2>',
@@ -178,6 +164,7 @@
   }
   async function saveMapping(result) {
     const mappingId = Redactor.makeMappingId();
+    latestMappingTokens = result && result.mapping ? Object.keys(result.mapping) : [];
     if (result.total) {
       try {
         const stored = await chrome.runtime.sendMessage({ type: "store-mapping", mappingId, mapping: result.mapping });
@@ -208,7 +195,9 @@
     overlay.querySelector("#redactor-send").hidden = !sending;
     overlay.querySelector("#redactor-original").hidden = !sending;
     overlay.querySelector("#redactor-replace").disabled = !activeComposer;
-    overlay.querySelector("#redactor-restore").disabled = !activeComposer || !latestMappingId;
+    const canRestore = !!activeComposer && !!latestMappingId && latestMappingTokens.some(token => readText(activeComposer).includes(token));
+    overlay.querySelector("#redactor-restore").hidden = !canRestore;
+    overlay.querySelector("#redactor-restore").disabled = !canRestore;
   }
 
   function scanComposer(composer) {

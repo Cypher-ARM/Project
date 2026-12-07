@@ -14,6 +14,9 @@ test("Manifest V3 declares required runtime files", function () {
   for (const script of manifest.content_scripts[0].js) {
     assert.ok(existsSync(new URL("./" + script, import.meta.url)), "missing content script " + script);
   }
+  for (const css of manifest.content_scripts[0].css || []) {
+    assert.ok(existsSync(new URL("./" + css, import.meta.url)), "missing content stylesheet " + css);
+  }
 });
 test("extension JavaScript files parse successfully", function () {
   for (const path of ["redactor.js", "background.js", "content.js", "popup.js"]) {

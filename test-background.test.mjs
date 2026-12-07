@@ -5,8 +5,13 @@ import vm from "node:vm";
 
 function makeHarness() {
   const state = { session: {}, local: {} };
+  let messageHandler = null;
   const chrome = {
-    runtime: { id: "redactor-test", onInstalled: { addListener() {} }, onMessage: { addListener() {} } },
+    runtime: {
+      id: "redactor-test",
+      onInstalled: { addListener() {} },
+      onMessage: { addListener(handler) { messageHandler = handler; } }
+    },
     contextMenus: { onClicked: { addListener() {} }, removeAll(callback) { callback(); }, create() {} },
     tabs: { sendMessage() { return Promise.resolve(); } },
     storage: {
@@ -29,7 +34,7 @@ function makeHarness() {
   const context = vm.createContext({ chrome, TextEncoder, Date, Object, String, Array, JSON, Promise, Error, RegExp });
   const source = readFileSync(new URL("./background.js", import.meta.url), "utf8");
   vm.runInContext(source, context, { filename: "background.js" });
-  return { context, state };
+  return { context, state, get messageHandler() { return messageHandler; } };
 }
 
 test("stores and restores placeholder mappings in session storage", async function () {
@@ -59,8 +64,14 @@ test("caps retained mappings to the newest twenty", async function () {
 });
 
 test("session clear message removes all restore data", async function () {
-  const { context, state } = makeHarness();
+  const { context, state, messageHandler } = makeHarness();
   await context.storeMapping("c".repeat(24), { "[EMAIL_1]": "person@example.com" });
-  for (const key of ["redactorMappings", "redactorMappingIds", "redactorLastMappingId"]) delete state.session[key];
-  assert.equal(Object.keys(state.session).length, 0);
+  const response = await new Promise(resolve => {
+    const asyncResponse = messageHandler({ type: "clear-mappings" }, { id: "redactor-test" }, resolve);
+    assert.equal(asyncResponse, true);
+  });
+  assert.deepEqual(response, { ok: true });
+  assert.equal(Object.hasOwn(state.session, "redactorMappings"), false);
+  assert.equal(Object.hasOwn(state.session, "redactorMappingIds"), false);
+  assert.equal(Object.hasOwn(state.session, "redactorLastMappingId"), false);
 });
