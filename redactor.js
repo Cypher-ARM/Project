@@ -10,7 +10,7 @@
     { type: "SLACK_TOKEN", priority: 118, regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
     { type: "AWS_KEY", priority: 118, regex: /\bAKIA[0-9A-Z]{16}\b/g },
     { type: "BEARER_TOKEN", priority: 116, regex: /\bBearer\s+([A-Za-z0-9._~+\/-]{20,}={0,2})/gi, capture: 1 },
-    { type: "SECRET", priority: 115, regex: /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|authorization)\b\s*[:=]\s*["']?([^\s"',;]{6,})/gi, capture: 1 },
+    { type: "SECRET", priority: 115, regex: /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret)\b\s*[:=]\s*["']?([^\s"',;]{6,})/gi, capture: 1 },
     { type: "SSN", priority: 110, regex: /\b\d{3}-\d{2}-\d{4}\b/g, validate: isValidSsn },
     { type: "EMAIL", priority: 105, regex: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
     { type: "CARD", priority: 100, regex: /\b(?:\d[ -]*?){13,19}\b/g, validate: isValidCard },

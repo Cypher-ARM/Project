@@ -11,5 +11,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate extension and run tests
-        run: node --test test-redactor.test.mjs test-extension.test.mjs
+      - name: Validate extension and run regression tests
+        run: node --test test-redactor.test.mjs test-extension.test.mjs test-background.test.mjs

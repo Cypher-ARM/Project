@@ -59,7 +59,7 @@ async function storeMapping(mappingId, mapping) {
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) throw new Error("Invalid mapping");
   const entries = Object.entries(mapping);
   if (entries.length > 100) throw new Error("Too many mapping entries");
-  const safeMapping = Object.create(null);
+  const safeMapping = {};
   for (const [key, value] of entries) {
     if (!/^\[[A-Z_]+_[0-9]+\]$/.test(key) || typeof value !== "string" || value.length > 20000) throw new Error("Invalid mapping entry");
     safeMapping[key] = value;
