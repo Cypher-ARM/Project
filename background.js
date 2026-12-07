@@ -84,8 +84,8 @@ async function storeMappingInternal(mappingId, mapping) {
   const mappings = data.redactorMappings || {};
   const now = Date.now();
   let ids = (data.redactorMappingIds || []).filter(id => {
-    const item = mappings[id], savedAt = item && item.savedAt ? item.savedAt : now;
-    return item && now - savedAt <= MAPPING_TTL_MS;
+    const item = mappings[id], savedAt = item && item.savedAt;
+    return !!item && Number.isFinite(savedAt) && now - savedAt >= 0 && now - savedAt <= MAPPING_TTL_MS;
   });
   mappings[mappingId] = record;
   ids = [mappingId].concat(ids.filter(id => id !== mappingId));
@@ -98,13 +98,18 @@ async function restoreWithMapping(mappingId, input) {
   const data = await chrome.storage.session.get(["redactorMappings", "redactorLastMappingId"]);
   const id = mappingId || data.redactorLastMappingId;
   const record = data.redactorMappings && data.redactorMappings[id];
+  if (!record || !Number.isFinite(record.savedAt)) return null;
+  const age = Date.now() - record.savedAt;
+  if (age < 0 || age > MAPPING_TTL_MS) return null;
+  const mapping = record.mapping;
+  if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return null;
   let text = String(input == null ? "" : input);
-  if (!record || !Number.isFinite(record.savedAt) || Date.now() - record.savedAt < 0 || Date.now() - record.savedAt > MAPPING_TTL_MS) return null;
-  const mapping = record.mapping || record;
-  for (const placeholder of Object.keys(mapping).sort((a, b) => b.length - a.length)) {
-    const special = ".+*?^$()[]{}|\\";
-    const escaped = Array.from(placeholder, ch => special.includes(ch) ? "\\" + ch : ch).join("");
-    text = text.replace(new RegExp(escaped, "g"), () => mapping[placeholder]);
+  const entries = Object.entries(mapping).sort((a, b) => b[0].length - a[0].length);
+  for (const [placeholder, value] of entries) {
+    if (!/^\\[[A-Z_]+_[0-9]+\\]$/.test(placeholder) || typeof value !== "string") continue;
+    const special = ".+*?^$()[]{}|\\\\";
+    const escaped = Array.from(placeholder, ch => special.includes(ch) ? "\\\\" + ch : ch).join("");
+    text = text.replace(new RegExp(escaped, "g"), () => value);
   }
   return text;
 }
