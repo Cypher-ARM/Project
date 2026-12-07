@@ -583,6 +583,7 @@
         <div class="kbd-group">
           <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></kbd> Theme
           <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd></kbd> Legend
+          <kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></kbd> Redact clipboard
           <kbd><kbd>Ctrl</kbd>+<kbd>W</kbd></kbd> Close tab
         </div>
       </div>
@@ -618,6 +619,7 @@
           <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>1</kbd></kbd><span>Go to tab 1–9</span></div>
           <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></kbd><span>Toggle theme</span></div>
           <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd></kbd><span>Show this legend</span></div>
+          <div class="legend-item"><kbd><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></kbd><span>Redact clipboard (AI bridge)</span></div>
           <div class="legend-item"><kbd>Escape</kbd><span>Close dialogs</span></div>
         </div>
       </div>
@@ -1257,6 +1259,50 @@
     }
 
     // ============================================================================
+    // CLIPBOARD REDACTION BRIDGE (Ctrl+Shift+R)
+    // ============================================================================
+    // AI wraps text in :::REDACT::: ... :::END:::
+    // Viewer extracts, redacts, writes back to clipboard
+    async function redactClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        const match = text.match(/:::REDACT:::\n?([\s\S]*?)\n?:::END:::/);
+        if (!match) {
+          showToast('Clipboard has no :::REDACT::: block', 'warning');
+          return;
+        }
+        const inner = match[1];
+        // Redact using existing parser logic (without HTML escaping for clipboard output)
+        const redacted = redactPlainText(inner);
+        await navigator.clipboard.writeText(redacted);
+        showToast('Redacted → clipboard', 'success');
+      } catch (err) {
+        showToast('Clipboard access failed: ' + err.message, 'error');
+      }
+    }
+
+    // Redact plain text using same syntax, returns plain text with ||...|| markers
+    function redactPlainText(text) {
+      // Apply same formatting but keep as plain text with ||...||
+      // Bold: **text** -> **text** (keep)
+      // Italic: *text* -> *text* (keep)
+      // Underline: <u>text</u> -> <u>text</u> (keep)
+      // Redact: ||text|| -> ||text|| (keep)
+      // Also auto-detect common patterns: API keys, emails, tokens
+      let out = text;
+      // Auto-redact API keys (sk-...,Bearer ..., xoxb-..., etc.)
+      out = out.replace(/\b(sk-[a-zA-Z0-9]{20,}|xox[baprs]-[a-zA-Z0-9-]{10,}|gh[ps]_[a-zA-Z0-9]{20,}|Bearer\s+[a-zA-Z0-9._-]{20,})\b/g, '||$1||');
+      // Auto-redact emails
+      out = out.replace(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g, '||$&||');
+      // Auto-redact JWT tokens
+      out = out.replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\b/g, '||$&||');
+      // Auto-redact long hex/base64 strings (likely secrets)
+      out = out.replace(/\b[a-fA-F0-9]{32,}\b/g, '||$&||');
+      out = out.replace(/\b[a-zA-Z0-9+/]{40,}={0,2}\b/g, '||$&||');
+      return out;
+    }
+
+    // ============================================================================
     // KEYBOARD SHORTCUTS
     // ============================================================================
     function setupKeyboardShortcuts() {
@@ -1270,6 +1316,7 @@
         if (mod && e.key === 'w') { e.preventDefault(); if (activeTabId) closeTab(activeTabId); }
         if (mod && e.shiftKey && e.key === 'T') { e.preventDefault(); toggleTheme(); }
         if (mod && e.shiftKey && (e.key === '/' || e.key === '?')) { e.preventDefault(); openLegend(); }
+        if (mod && e.shiftKey && e.key === 'R') { e.preventDefault(); redactClipboard(); }
         if (e.key === 'Escape') { closeLegend(); }
 
         if (mod && e.key === 'Tab' && !e.altKey) {
