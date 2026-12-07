@@ -10,13 +10,12 @@
     { type: "SLACK_TOKEN", priority: 118, regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
     { type: "AWS_KEY", priority: 118, regex: /\bAKIA[0-9A-Z]{16}\b/g },
     { type: "BEARER_TOKEN", priority: 116, regex: /\bBearer\s+([A-Za-z0-9._~+\/-]{20,}={0,2})/gi, capture: 1 },
-    { type: "SECRET", priority: 115, regex: /\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret)\b\s*[:=]\s*["']?([^\s"',;]{6,})/gi, capture: 1 },
+    { type: "SECRET", priority: 115, regex: /(?:\b|^)(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret)\b\s*[:=]\s*["']?([A-Za-z0-9._~+\/-]{6,}={0,2})/gi, capture: 1 },
     { type: "SSN", priority: 110, regex: /\b\d{3}-\d{2}-\d{4}\b/g, validate: isValidSsn },
     { type: "EMAIL", priority: 105, regex: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
     { type: "CARD", priority: 100, regex: /\b(?:\d[ -]*?){13,19}\b/g, validate: isValidCard },
-    { type: "PHONE", priority: 90, regex: /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g },
+    { type: "PHONE", priority: 90, regex: /(?<!\d)(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g },
     { type: "ADDRESS", priority: 80, regex: /\b\d{1,6}\s+[A-Z0-9.' -]{2,48}\s(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl)\b/gi },
-    { type: "TOKEN", priority: 60, regex: /\b[a-f0-9]{40,}\b/gi }
   ];
 
   function isValidCard(value) {
@@ -46,14 +45,30 @@
         let value = match[0], start = match.index;
         if (pattern.capture) {
           value = match[pattern.capture];
-          start += match[0].lastIndexOf(value);
+          // Find the captured value's position within the full match
+          // The captured value appears after the "=" or ":" in the match
+          const fullMatch = match[0];
+          const capturedValue = match[pattern.capture];
+          // Find the captured value AFTER the "=" or ":" in the full match
+          const separatorPos = fullMatch.search(/[:=]\s*["']?/);
+          let searchStart = separatorPos >= 0 ? separatorPos + 1 : 0;
+          const valuePos = fullMatch.indexOf(capturedValue, searchStart);
+          if (valuePos >= 0) {
+            start = match.index + valuePos;
+          } else {
+            // Fallback: use first occurrence (shouldn't happen)
+            start = match.index + fullMatch.indexOf(capturedValue);
+          }
         }
         if (value && (!pattern.validate || pattern.validate(value))) {
           candidates.push({ type: pattern.type, value, start, end: start + value.length, priority: pattern.priority });
         }
-        if (match[0].length === 0) pattern.regex.lastIndex += 1;
+        if (match[0].length === 0) {
+          pattern.regex.lastIndex += 1;
+        }
       }
     }
+    // Sort by start position, then by priority (higher first), then by length (longer first)
     candidates.sort((a, b) => a.start - b.start || b.priority - a.priority || (b.end - b.start) - (a.end - a.start));
     const accepted = [];
     let occupiedUntil = -1;
@@ -72,7 +87,8 @@
     for (const match of matches) {
       counts[match.type] = (counts[match.type] || 0) + 1;
       let placeholder = "[" + match.type + "_" + counts[match.type] + "]";
-      while (text.includes(placeholder) || Object.prototype.hasOwnProperty.call(mapping, placeholder)) {
+      // Ensure placeholder uniqueness - check both mapping and original text
+      while (mapping[placeholder] || text.includes(placeholder)) {
         counts[match.type] += 1;
         placeholder = "[" + match.type + "_" + counts[match.type] + "]";
       }
@@ -97,8 +113,12 @@
   function restoreText(input, mapping) {
     let text = String(input == null ? "" : input);
     if (!mapping || typeof mapping !== "object") return text;
-    for (const placeholder of Object.keys(mapping).sort((a, b) => b.length - a.length)) {
-      text = text.replace(new RegExp(escapeRegExp(placeholder), "g"), () => String(mapping[placeholder]));
+    // Sort placeholders by length descending to handle nested placeholders correctly
+    // e.g., [SECRET_10] before [SECRET_1]
+    const placeholders = Object.keys(mapping).sort((a, b) => b.length - a.length);
+    for (const placeholder of placeholders) {
+      const regex = new RegExp(escapeRegExp(placeholder), "g");
+      text = text.replace(regex, () => String(mapping[placeholder]));
     }
     return text;
   }

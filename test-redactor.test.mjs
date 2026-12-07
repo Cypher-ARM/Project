@@ -96,3 +96,34 @@ test("does not mutate caller input", function () {
 test("creates cryptographically random mapping identifiers", function () {
   assert.match(Redactor.makeMappingId(), /^[a-f0-9]{24}$/);
 });
+test("restore handles nested placeholders correctly (longer first)", function () {
+  const mapping = { "[SECRET_1]": "a", "[SECRET_10]": "b" };
+  // Should replace [SECRET_10] before [SECRET_1]
+  assert.equal(Redactor.restoreText("[SECRET_1] and [SECRET_10]", mapping), "a and b");
+});
+test("SECRET pattern requires minimum entropy (6 chars)", function () {
+  const result = Redactor.redactText("password=short");
+  assert.equal(result.total, 0);
+  const result2 = Redactor.redactText("password=longenoughsecret");
+  assert.equal(result2.total, 1);
+});
+test("TOKEN pattern removed - no false positives on hashes", function () {
+  const sha1 = "a".repeat(40);
+  const uuid = "12345678123456781234567812345678";
+  const result = Redactor.redactText("hash=" + sha1 + " uuid=" + uuid);
+  assert.equal(result.total, 0);
+});
+test("restore with special characters in placeholder values", function () {
+  const mapping = { "[SECRET_1]": "value.with.dots@example.com" };
+  assert.equal(Redactor.restoreText("Contact [SECRET_1]", mapping), "Contact value.with.dots@example.com");
+});
+test("SECRET pattern captures base64-like secrets", function () {
+  const secret = "YWJjZGVmZ2hpamtsbW5vcA==";
+  const result = Redactor.redactText("api_key=" + secret);
+  assert.ok(result.total >= 1);
+  assert.ok(!result.text.includes(secret));
+});
+test("restore with special characters in placeholder values", function () {
+  const mapping = { "[SECRET_1]": "value$&\\suffix@example.com" };
+  assert.equal(Redactor.restoreText("Contact [SECRET_1]", mapping), "Contact value$&\\suffix@example.com");
+});

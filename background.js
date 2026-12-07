@@ -15,9 +15,7 @@ chrome.runtime.onInstalled.addListener(async function () {
   });
   const current = await chrome.storage.local.get(["autoProtect", "mode"]);
   await chrome.storage.local.set({ autoProtect: current.autoProtect !== false, mode: current.mode === "direct" ? "direct" : "approval" });
-  if (chrome.storage.session && chrome.storage.session.setAccessLevel) {
-    try { await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }); } catch (_) {}
-  }
+  // Do not set TRUSTED_CONTEXTS - keep session storage isolated
 });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
@@ -63,7 +61,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 let mappingWriteQueue = Promise.resolve();
 function storeMapping(mappingId, mapping) {
   const operation = mappingWriteQueue.then(() => storeMappingInternal(mappingId, mapping));
-  mappingWriteQueue = operation.catch(() => {});
+  mappingWriteQueue = operation.catch(err => { console.error("Mapping write error:", err); });
   return operation;
 }
 
@@ -83,6 +81,7 @@ async function storeMappingInternal(mappingId, mapping) {
   const data = await chrome.storage.session.get(["redactorMappings", "redactorMappingIds"]);
   const mappings = data.redactorMappings || {};
   const now = Date.now();
+  // Clean expired entries on every write
   let ids = (data.redactorMappingIds || []).filter(id => {
     const item = mappings[id], savedAt = item && item.savedAt;
     return !!item && Number.isFinite(savedAt) && now - savedAt >= 0 && now - savedAt <= MAPPING_TTL_MS;
@@ -108,7 +107,11 @@ async function restoreWithMapping(mappingId, input) {
   if (!entries.length || entries.some(([placeholder, value]) =>
     typeof placeholder !== "string" || placeholder[0] !== "[" || placeholder[placeholder.length - 1] !== "]" ||
     !/^[A-Z_]+_[0-9]+$/.test(placeholder.slice(1, -1)) || typeof value !== "string")) return null;
+  // Sort by length descending to handle nested placeholders correctly
   entries.sort((a, b) => b[0].length - a[0].length);
-  for (const [placeholder, value] of entries) text = text.split(placeholder).join(value);
+  for (const [placeholder, value] of entries) {
+    // Use replaceAll for exact replacement
+    text = text.split(placeholder).join(value);
+  }
   return text;
 }

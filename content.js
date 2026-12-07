@@ -14,8 +14,9 @@
     "perplexity.ai": "textarea,[contenteditable='true'],[role='textbox'][contenteditable='true']"
   };
   let settings = { autoProtect: true, mode: "approval" };
-  let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null, latestMappingTokens = [];
-  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft", draftHasRedaction = false;
+  // Track per-composer state instead of single global state
+  const composerStates = new Map();
+  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft";
   let directReadyText = null, directReadyTimer = null;
 
   function applySettings(value) {
@@ -50,10 +51,31 @@
       const found = from.closest(selectorsForHost());
       if (isSupportedComposer(found)) return found;
     }
-    if (isSupportedComposer(activeComposer) && document.contains(activeComposer)) return activeComposer;
+    // Check if previously active composer is still valid
+    if (composerStates.has(activeComposer) && isSupportedComposer(activeComposer) && document.contains(activeComposer)) {
+      return activeComposer;
+    }
+    // Fall back to active element
     if (isSupportedComposer(document.activeElement)) return document.activeElement;
+    // Last resort: query main content area
     const main = document.querySelector("main") || document.body;
     return queryComposer(main);
+  }
+  function getComposerState(composer) {
+    if (!composer) return null;
+    if (!composerStates.has(composer)) {
+      composerStates.set(composer, {
+        latestText: "",
+        latestResult: null,
+        latestMappingId: null,
+        latestMappingTokens: [],
+        draftHasRedaction: false,
+        directReadyText: null,
+        directReadyTimer: null,
+        activeComposer: null,
+      });
+    }
+    return composerStates.get(composer);
   }
   function readText(element) {
     if (!element) return "";
@@ -69,8 +91,20 @@
       if (!descriptor || !descriptor.set) return false;
       descriptor.set.call(element, value);
     } else {
+      // For contenteditable, preserve formatting where possible
       element.focus();
-      element.replaceChildren(document.createTextNode(value));
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.selectNodeContents(element);
+        range.deleteContents();
+        range.insertNode(document.createTextNode(value));
+        range.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else {
+        element.replaceChildren(document.createTextNode(value));
+      }
     }
     element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
     element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -82,6 +116,9 @@
       const button = form.querySelector("button[type='submit'],button[aria-label*='send' i],[data-testid*='send' i]");
       if (button) return button;
     }
+    // Search more specifically - look near the composer
+    const nearby = composer.parentElement?.querySelector("button[aria-label*='send' i],button[data-testid*='send' i],button[type='submit']");
+    if (nearby) return nearby;
     return document.querySelector("button[aria-label*='send' i],button[data-testid*='send' i]");
   }
   function stopSend(event) {
@@ -91,7 +128,8 @@
   }
   function armSendBypass() {
     bypassNextSend = true;
-    window.setTimeout(() => { bypassNextSend = false; }, 0);
+    // Use microtasks to ensure bypass clears after current event loop
+    queueMicrotask(() => { bypassNextSend = false; });
   }
 
   function ensureUI() {
@@ -117,13 +155,14 @@
     badge = root.querySelector("#redactor-badge");
     overlay = root.querySelector("#redactor-panel");
 
-    badge.addEventListener("click", () => { if (latestText) openPreview(activeComposer, latestText, latestResult, "draft"); });
+    badge.addEventListener("click", () => { if (activeComposer && latestText) openPreview(activeComposer, latestText, latestResult, "draft"); });
     root.querySelector("#redactor-replace").addEventListener("click", () => {
       if (!activeComposer) return;
       const replacement = overlay.querySelector("#redactor-preview").value;
       if (writeText(activeComposer, replacement)) {
-        draftHasRedaction = latestMappingTokens.some(token => replacement.includes(token));
-        latestText = replacement;
+        const state = getComposerState(activeComposer);
+        state.draftHasRedaction = state.latestMappingTokens.some(token => replacement.includes(token));
+        state.latestText = replacement;
         closePreview();
         showToast("Redacted text placed in the draft. Review it before sending.");
       } else showToast("Could not update this composer. Copy the preview instead.");
@@ -148,14 +187,16 @@
       }
     });
     root.querySelector("#redactor-restore").addEventListener("click", async () => {
-      if (!activeComposer || !latestMappingId) return;
+      if (!activeComposer) return;
+      const state = getComposerState(activeComposer);
+      if (!state.latestMappingId) return;
       try {
-        const response = await chrome.runtime.sendMessage({ type: "restore-text", mappingId: latestMappingId, text: readText(activeComposer) });
+        const response = await chrome.runtime.sendMessage({ type: "restore-text", mappingId: state.latestMappingId, text: readText(activeComposer) });
         if (response && response.ok && writeText(activeComposer, response.text)) {
-          draftHasRedaction = false;
-          latestMappingId = null;
-          latestMappingTokens = [];
-          latestText = response.text;
+          state.draftHasRedaction = false;
+          state.latestMappingId = null;
+          state.latestMappingTokens = [];
+          state.latestText = response.text;
           closePreview();
           showToast("Last redaction restored in this draft.");
         } else showToast("No matching session mapping was found.");
@@ -187,28 +228,30 @@
   }
   async function saveMapping(result) {
     const mappingId = Redactor.makeMappingId();
-    latestMappingTokens = result && result.mapping ? Object.keys(result.mapping) : [];
+    const state = getComposerState(activeComposer);
+    state.latestMappingTokens = result && result.mapping ? Object.keys(result.mapping) : [];
     if (result.total) {
       try {
         const stored = await chrome.runtime.sendMessage({ type: "store-mapping", mappingId, mapping: result.mapping });
         if (!stored || !stored.ok) showToast("Could not save the local restore mapping. Redacted output is still available.");
       } catch (_) { showToast("Could not save the local restore mapping. Redacted output is still available."); }
     }
-    latestMappingId = mappingId;
+    state.latestMappingId = mappingId;
   }
   async function openPreview(composer, text, result, kind) {
     ensureUI();
     previewKind = kind || "draft";
     activeComposer = composer || findComposer();
-    latestText = text;
-    latestResult = result || Redactor.redactText(text);
-    const preserveDraftMapping = previewKind === "draft" && draftHasRedaction && latestMappingTokens.some(token => String(text).includes(token));
-    if (!preserveDraftMapping) await saveMapping(latestResult);
+    const state = getComposerState(activeComposer);
+    state.latestText = text;
+    state.latestResult = result || Redactor.redactText(text);
+    const preserveDraftMapping = previewKind === "draft" && state.draftHasRedaction && state.latestMappingTokens.some(token => String(text).includes(token));
+    if (!preserveDraftMapping) await saveMapping(state.latestResult);
     const preview = overlay.querySelector("#redactor-preview");
-    preview.value = latestResult.text;
+    preview.value = state.latestResult.text;
     const count = overlay.querySelector("#redactor-count");
-    count.textContent = latestResult.total
-      ? latestResult.total + " item(s) detected: " + Object.keys(latestResult.counts).map(key => key.replace(/_/g, " ") + " (" + latestResult.counts[key] + ")").join(", ")
+    count.textContent = state.latestResult.total
+      ? state.latestResult.total + " item(s) detected: " + Object.keys(state.latestResult.counts).map(key => key.replace(/_/g, " ") + " (" + state.latestResult.counts[key] + ")").join(", ")
       : "No supported patterns detected. Review the text yourself before proceeding.";
     rootPreviewControls();
     overlay.style.display = "flex";
@@ -219,7 +262,8 @@
     overlay.querySelector("#redactor-send").hidden = !sending;
     overlay.querySelector("#redactor-original").hidden = !sending;
     overlay.querySelector("#redactor-replace").disabled = !activeComposer;
-    const canRestore = previewKind === "draft" && draftHasRedaction && !!activeComposer && !!latestMappingId && latestMappingTokens.some(token => readText(activeComposer).includes(token));
+    const state = getComposerState(activeComposer);
+    const canRestore = previewKind === "draft" && state.draftHasRedaction && !!activeComposer && !!state.latestMappingId && state.latestMappingTokens.some(token => readText(activeComposer).includes(token));
     overlay.querySelector("#redactor-restore").hidden = !canRestore;
     overlay.querySelector("#redactor-restore").disabled = !canRestore;
   }
@@ -229,12 +273,12 @@
     const text = readText(composer);
     const result = Redactor.redactText(text);
     const command = Redactor.isRedactorCommand(text);
-    activeComposer = composer;
-    latestText = text;
-    latestResult = result;
+    const state = getComposerState(composer);
+    state.latestText = text;
+    state.latestResult = result;
     ensureUI();
-    const mappingStillInDraft = draftHasRedaction && latestMappingTokens.some(token => text.includes(token));
-    draftHasRedaction = mappingStillInDraft;
+    const mappingStillInDraft = state.draftHasRedaction && state.latestMappingTokens.some(token => text.includes(token));
+    state.draftHasRedaction = mappingStillInDraft;
     if (result.total || command || mappingStillInDraft) {
       badge.textContent = mappingStillInDraft ? "Redaction applied · click to manage" : (command ? "Redactor command detected · review" : "Redactor found " + result.total + " item(s)");
       badge.style.display = "block";
@@ -243,16 +287,16 @@
   function interceptSend(event, composer) {
     if (bypassNextSend || !isSupportedComposer(composer)) return;
     const text = readText(composer);
-    // The first send in direct mode is paused while placeholders are inserted.
-    // Let the user's next send pass through all capture-phase guards.
-    if (directReadyText && text === directReadyText) {
-      window.clearTimeout(directReadyTimer);
-      directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 0);
+    const state = getComposerState(composer);
+    // Direct mode: allow the exact redacted draft through once
+    if (state.directReadyText && text === state.directReadyText) {
+      state.directReadyText = null;
+      if (state.directReadyTimer) window.clearTimeout(state.directReadyTimer);
       return;
     }
-    if (directReadyText && text !== directReadyText) {
-      directReadyText = null;
-      window.clearTimeout(directReadyTimer);
+    if (state.directReadyText && text !== state.directReadyText) {
+      state.directReadyText = null;
+      if (state.directReadyTimer) window.clearTimeout(state.directReadyTimer);
     }
     if (!text.trim()) return;
     const result = Redactor.redactText(text);
@@ -264,11 +308,11 @@
       stopSend(event);
       writeText(composer, result.text);
       saveMapping(result);
-      draftHasRedaction = Object.keys(result.mapping).some(token => result.text.includes(token));
-      latestText = result.text;
-      directReadyText = readText(composer);
-      window.clearTimeout(directReadyTimer);
-      directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 10000);
+      state.draftHasRedaction = Object.keys(result.mapping).some(token => result.text.includes(token));
+      state.latestText = result.text;
+      state.directReadyText = readText(composer);
+      window.clearTimeout(state.directReadyTimer);
+      state.directReadyTimer = window.setTimeout(() => { state.directReadyText = null; }, 10000);
       showToast("Redacted draft inserted. Review it, then send again.");
       return;
     }
@@ -278,9 +322,10 @@
 
   document.addEventListener("input", event => {
     if (!isSupportedComposer(event.target)) return;
-    if (directReadyText && readText(event.target) !== directReadyText) {
-      directReadyText = null;
-      window.clearTimeout(directReadyTimer);
+    const state = getComposerState(event.target);
+    if (state.directReadyText && readText(event.target) !== state.directReadyText) {
+      state.directReadyText = null;
+      window.clearTimeout(state.directReadyTimer);
     }
     activeComposer = event.target;
     window.clearTimeout(scanTimer);
@@ -318,6 +363,8 @@
       return true;
     }
     if (message.type === "clear-local-state") {
+      composerStates.clear();
+      activeComposer = null;
       latestText = "";
       latestResult = null;
       latestMappingId = null;
@@ -332,6 +379,18 @@
       const composer = findComposer();
       if (composer && writeText(composer, message.text || "")) sendResponse({ ok: true });
       else sendResponse({ ok: false, reason: "No supported chat composer found." });
+      return true;
+    }
+    if (message.type === "redact-response") {
+      // New message type for AI response redaction
+      const responseText = message.text || "";
+      const composer = findComposer();
+      if (!responseText.trim()) {
+        sendResponse({ ok: false, reason: "No response text provided." });
+        return true;
+      }
+      openPreview(composer, responseText, null, "response");
+      sendResponse({ ok: true });
       return true;
     }
     return false;

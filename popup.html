@@ -8,13 +8,13 @@
 </head>
 <body>
   <main>
-    <header><div class="mark">R</div><div><h1>Redactor</h1><p>Private redaction for AI chats</p></div></header>
+    <header><div class="mark">R</div><div><h1>Redactor</h1><p>Private redaction for AI chats</p></header>
     <label for="source">Text to redact</label>
     <textarea id="source" maxlength="500000" placeholder="Paste text here, or select text in an AI chat and use the right-click menu." spellcheck="false"></textarea>
-    <div class="row"><button id="preview" class="primary">Preview redaction</button><button id="clear" class="quiet">Clear</button></div>
+    <div class="row"><button id="preview" class="primary">Preview redaction (Ctrl+Enter)</button><button id="clear" class="quiet">Clear</button></div>
     <div class="result-heading"><label for="result">Redacted preview</label><span id="count">Nothing scanned yet</span></div>
     <textarea id="result" readonly placeholder="Your redacted result will appear here." spellcheck="false"></textarea>
-    <div class="row"><button id="copy" disabled>Copy result</button><button id="insert" disabled>Insert into AI chat</button></div>
+    <div class="row"><button id="copy" disabled>Copy result (Ctrl+Shift+C)</button><button id="insert" disabled>Insert into AI chat (Ctrl+Shift+V)</button></div>
     <div class="row"><button id="restore" class="quiet" disabled>Restore last redaction</button></div>
     <section class="settings">
       <h2>Protection settings</h2>
@@ -31,7 +31,7 @@
       <p class="note">Restore mappings stay in this browser session for up to one hour. Clearing them cannot be undone.</p>
     </section>
     <footer>Detection runs locally. Pattern matching can miss sensitive information; always review important text.</footer>
-    <div id="status" role="status" aria-live="polite"></div>
+    <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>
   <script src="redactor.js"></script>
   <script src="popup.js"></script>

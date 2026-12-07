@@ -47,11 +47,26 @@ test("send-button fallback prefers the last active composer over the first page 
 });
 test("direct mode records an exact redacted draft for one subsequent send", function () {
   const content = read("./content.js");
-  assert.ok(content.includes('if (directReadyText && text === directReadyText) {'));
-  assert.ok(content.includes('directReadyTimer = window.setTimeout(() => { directReadyText = null; }, 0)'));
-  assert.match(content, /window\.clearTimeout\(directReadyTimer\)/);
+  assert.ok(content.includes('if (state.directReadyText && text === state.directReadyText) {'));
+  assert.ok(content.includes('state.directReadyText = null;'));
+  assert.match(content, /window\.clearTimeout\(state\.directReadyTimer\)/);
 });
 test("permissions are restricted to storage and context menus", function () {
   const manifest = JSON.parse(read("./manifest.json"));
   assert.deepEqual(manifest.permissions, ["storage", "contextMenus"]);
+});
+test("manifest includes content security policy", function () {
+  const manifest = JSON.parse(read("./manifest.json"));
+  assert.ok(manifest.content_security_policy);
+  assert.ok(manifest.content_security_policy.extension_pages.includes("script-src 'self'"));
+});
+test("content script uses per-composer state management", function () {
+  const content = read("./content.js");
+  assert.ok(content.includes("composerStates"));
+  assert.ok(content.includes("getComposerState"));
+});
+test("content script handles multiple composers", function () {
+  const content = read("./content.js");
+  assert.ok(content.includes("composerStates"));
+  assert.ok(content.includes("Map"));
 });
