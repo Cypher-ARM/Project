@@ -15,7 +15,7 @@
   };
   let settings = { autoProtect: true, mode: "approval" };
   let activeComposer = null, latestText = "", latestResult = null, latestMappingId = null;
-  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null;
+  let overlay = null, badge = null, bypassNextSend = false, scanTimer = null, previewKind = "draft";
 
   chrome.runtime.sendMessage({ type: "redactor-settings" }).then(result => { if (result) settings = result; }).catch(() => {});
 
@@ -101,6 +101,7 @@
       '<textarea id="redactor-preview" spellcheck="false" aria-label="Redacted preview"></textarea>',
       '<div id="redactor-count"></div><div class="redactor-actions">',
       '<button class="redactor-primary" id="redactor-replace" type="button">Replace draft</button>',
+      '<button class="redactor-secondary" id="redactor-copy" type="button">Copy redacted text</button>',
       '<button class="redactor-primary" id="redactor-send" type="button">Replace &amp; send</button>',
       '<button class="redactor-secondary" id="redactor-restore" type="button">Restore last redaction</button>',
       '<button class="redactor-secondary" id="redactor-cancel" type="button">Cancel</button>',
@@ -111,7 +112,7 @@
     badge = root.querySelector("#redactor-badge");
     overlay = root.querySelector("#redactor-panel");
 
-    badge.addEventListener("click", () => { if (latestText) openPreview(activeComposer, latestText, latestResult); });
+    badge.addEventListener("click", () => { if (latestText) openPreview(activeComposer, latestText, latestResult, "draft"); });
     root.querySelector("#redactor-replace").addEventListener("click", () => {
       if (!activeComposer) return;
       const replacement = overlay.querySelector("#redactor-preview").value;
@@ -120,6 +121,11 @@
         closePreview();
         showToast("Redacted text placed in the draft. Review it before sending.");
       } else showToast("Could not update this composer. Copy the preview instead.");
+    });
+    root.querySelector("#redactor-copy").addEventListener("click", async () => {
+      const value = overlay.querySelector("#redactor-preview").value;
+      try { await navigator.clipboard.writeText(value); showToast("Redacted text copied."); }
+      catch (_) { const field = overlay.querySelector("#redactor-preview"); field.focus(); field.select(); showToast("Select the preview and copy it manually."); }
     });
     root.querySelector("#redactor-send").addEventListener("click", () => {
       if (!activeComposer) return;
@@ -180,8 +186,9 @@
     }
     latestMappingId = mappingId;
   }
-  async function openPreview(composer, text, result) {
+  async function openPreview(composer, text, result, kind) {
     ensureUI();
+    previewKind = kind || "draft";
     activeComposer = composer || findComposer();
     latestText = text;
     latestResult = result || Redactor.redactText(text);
@@ -192,9 +199,18 @@
     count.textContent = latestResult.total
       ? latestResult.total + " item(s) detected: " + Object.keys(latestResult.counts).map(key => key.replace(/_/g, " ") + " (" + latestResult.counts[key] + ")").join(", ")
       : "No supported patterns detected. Review the text yourself before proceeding.";
+    rootPreviewControls();
     overlay.style.display = "flex";
     preview.focus();
   }
+  function rootPreviewControls() {
+    const sending = previewKind === "send";
+    overlay.querySelector("#redactor-send").hidden = !sending;
+    overlay.querySelector("#redactor-original").hidden = !sending;
+    overlay.querySelector("#redactor-replace").disabled = !activeComposer;
+    overlay.querySelector("#redactor-restore").disabled = !activeComposer || !latestMappingId;
+  }
+
   function scanComposer(composer) {
     if (!isSupportedComposer(composer) || !document.contains(composer)) return;
     const text = readText(composer);
@@ -227,7 +243,7 @@
       return;
     }
     stopSend(event);
-    openPreview(composer, text, result);
+    openPreview(composer, text, result, "send");
   }
 
   document.addEventListener("input", event => {
@@ -263,7 +279,7 @@
     if (message.type === "redact-selection") {
       const selection = String(window.getSelection ? window.getSelection() : "").trim();
       const composer = findComposer();
-      openPreview(composer, selection || readText(composer), null);
+      openPreview(composer, selection || readText(composer), null, "selection");
       sendResponse({ ok: true });
       return true;
     }
