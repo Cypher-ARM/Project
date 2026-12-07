@@ -106,10 +106,9 @@ async function restoreWithMapping(mappingId, input) {
   let text = String(input == null ? "" : input);
   const entries = Object.entries(mapping).sort((a, b) => b[0].length - a[0].length);
   for (const [placeholder, value] of entries) {
-    if (!/^\\[[A-Z_]+_[0-9]+\\]$/.test(placeholder) || typeof value !== "string") continue;
-    const special = ".+*?^$()[]{}|\\\\";
-    const escaped = Array.from(placeholder, ch => special.includes(ch) ? "\\\\" + ch : ch).join("");
-    text = text.replace(new RegExp(escaped, "g"), () => value);
+    if (typeof placeholder !== "string" || placeholder[0] !== "[" || placeholder[placeholder.length - 1] !== "]" ||
+        !/^[A-Z_]+_[0-9]+$/.test(placeholder.slice(1, -1)) || typeof value !== "string") continue;
+    text = text.split(placeholder).join(value);
   }
   return text;
 }
