@@ -43,6 +43,8 @@ Pattern matching is not comprehensive. It may miss names, uncommon identifiers, 
 
 ## Local data and privacy
 - Detection and replacement run in extension JavaScript. The redaction engine does not call a remote AI service or project server.
+- The review controls run inside a closed Shadow DOM so ordinary page scripts cannot inspect the extension's preview or buttons.
+- The AI provider's page still owns the chat composer and can observe its contents while you type. Redactor cannot protect against provider/page scripts, other extensions, input logging, or page-side draft syncing; it is designed to reduce accidental submission, not to make the provider unable to see typed text.
 - Reversible placeholder mappings are stored in `chrome.storage.session`, local to the browser extension session and **not encrypted by this project**.
 - Mappings expire after one hour, are capped by count and storage size, and can be cleared in the popup.
 - Do not treat session storage as a password vault. Someone with access to the browser profile or extension debugging context may be able to inspect extension data.

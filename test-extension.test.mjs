@@ -64,3 +64,12 @@ test("send interception does not fall back to a stale composer for unrelated for
   assert.match(content, /function getSendButton\(composer\)[\s\S]*?if \(!form\) return null;/);
   assert.doesNotMatch(content, /return document\.querySelector\("button\[aria-label\*=/);
 });
+
+
+test("review UI is isolated in a closed shadow root", function () {
+  const content = read("./content.js");
+  assert.ok(content.includes('attachShadow({ mode: "closed" })'));
+  assert.ok(content.includes("shadow.appendChild(style)"));
+  assert.ok(content.includes("shadow.appendChild(root)"));
+  assert.ok(!content.includes('document.getElementById("redactor-root")'));
+});
