@@ -73,3 +73,26 @@ test("review UI is isolated in a closed shadow root", function () {
   assert.ok(content.includes("shadow.appendChild(root)"));
   assert.ok(!content.includes('document.getElementById("redactor-root")'));
 });
+
+
+test("popup invalidates stale previews when source text changes", function () {
+  const popup = read("./popup.js");
+  assert.match(popup, /source\.addEventListener\("input"/);
+  assert.match(popup, /function invalidatePreview\(\)/);
+  assert.match(popup, /Text changed\. Scan again/);
+});
+
+test("popup allows copying and inserting unchanged text when no patterns match", function () {
+  const popup = read("./popup.js");
+  assert.match(popup, /copyButton\.disabled = !redacted\.text/);
+  assert.match(popup, /insertButton\.disabled = !redacted\.text/);
+  assert.match(popup, /No supported patterns found\. You can still copy or insert the unchanged text/);
+});
+
+test("popup exposes accessible labels and a compact settings disclosure", function () {
+  const html = read("./popup.html");
+  assert.match(html, /aria-label="Text to redact"/);
+  assert.match(html, /aria-label="Redacted text preview"/);
+  assert.match(html, /<details class="settings">/);
+  assert.match(html, /aria-live="polite"/);
+});

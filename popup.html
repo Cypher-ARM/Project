@@ -3,34 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>Redactor</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <main>
-    <header><div class="mark">R</div><div><h1>Redactor</h1><p>Private redaction for AI chats</p></div></header>
-    <label for="source">Text to redact</label>
-    <textarea id="source" maxlength="500000" placeholder="Paste text here, or select text in an AI chat and use the right-click menu." spellcheck="false"></textarea>
-    <div class="row"><button id="preview" class="primary">Preview redaction</button><button id="clear" class="quiet">Clear</button></div>
-    <div class="result-heading"><label for="result">Redacted preview</label><span id="count">Nothing scanned yet</span></div>
-    <textarea id="result" readonly placeholder="Your redacted result will appear here." spellcheck="false"></textarea>
-    <div class="row"><button id="copy" disabled>Copy result</button><button id="insert" disabled>Insert into AI chat</button></div>
-    <div class="row"><button id="restore" class="quiet" disabled>Restore last redaction</button></div>
-    <section class="settings">
-      <h2>Protection settings</h2>
-      <label class="toggle"><input type="checkbox" id="autoProtect" checked> Pause before sending detected sensitive text</label>
-      <label for="mode">Redaction mode</label>
-      <select id="mode">
-        <option value="approval">Preview and approve (recommended)</option>
-        <option value="direct">Direct insert for explicit redactor commands</option>
-      </select>
-      <p class="note">Direct mode replaces detected values in the draft without preview, then waits for you to send it. Automatic detections still require approval.</p>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">R</div>
+      <div class="brand-copy"><h1>Redactor</h1><p>Your text, ready to share.</p></div>
+      <span class="local-pill"><span></span> LOCAL</span>
+    </header>
+
+    <section class="workspace" aria-labelledby="source-heading">
+      <div class="section-heading">
+        <div><span class="eyebrow">WORKSPACE</span><h2 id="source-heading">Redact text</h2></div>
+        <span id="charCount" class="subtle-count">0 characters</span>
+      </div>
+      <textarea id="source" maxlength="500000" placeholder="Paste text here, or select text in an AI chat and choose Redact selected text." spellcheck="false" aria-label="Text to redact"></textarea>
+      <div class="primary-row">
+        <button id="preview" class="primary" disabled><span aria-hidden="true">✦</span> Scan and redact</button>
+        <button id="clear" class="icon-button" title="Clear text" aria-label="Clear text">Clear</button>
+      </div>
     </section>
-    <section class="session">
-      <button id="clearSession" class="quiet">Clear local restore mappings</button>
-      <p class="note">Restore mappings stay in this browser session for up to one hour. Clearing them cannot be undone.</p>
+
+    <section class="result-card" aria-labelledby="result-heading">
+      <div class="section-heading result-top">
+        <div><span class="eyebrow">RESULT</span><h2 id="result-heading">Redacted preview</h2></div>
+        <span id="count" class="result-pill">Not scanned</span>
+      </div>
+      <textarea id="result" readonly placeholder="Your preview will appear here after scanning." spellcheck="false" aria-label="Redacted text preview"></textarea>
+      <div class="action-row">
+        <button id="copy" disabled class="secondary"><span aria-hidden="true">▢</span> Copy</button>
+        <button id="insert" disabled class="primary"><span aria-hidden="true">↗</span> Insert into chat</button>
+      </div>
+      <button id="restore" class="restore-button" disabled>↶ Restore original text</button>
     </section>
-    <footer>Detection runs locally. Pattern matching can miss sensitive information; always review important text.</footer>
+
+    <details class="settings">
+      <summary><span class="settings-icon" aria-hidden="true">⚙</span><span><strong>Protection settings</strong><small>Choose how Redactor handles detected text</small></span><span class="chevron" aria-hidden="true">⌄</span></summary>
+      <div class="settings-body">
+        <label class="toggle-row" for="autoProtect"><span><strong>Pause before sending</strong><small>Review detected information before it leaves the draft.</small></span><input type="checkbox" id="autoProtect" checked></label>
+        <label for="mode" class="field-label">Redaction mode</label>
+        <select id="mode">
+          <option value="approval">Preview and approve</option>
+          <option value="direct">Direct insert for explicit commands</option>
+        </select>
+        <p class="settings-note">Direct mode only applies when your prompt begins with an explicit Redactor command. It replaces detected values in the draft and waits for you to review and send.</p>
+        <div class="session-actions"><button id="clearSession" class="text-button">Clear restore history</button><span>Mappings last up to one hour in this browser session.</span></div>
+      </div>
+    </details>
+
+    <div class="footnote"><span aria-hidden="true">●</span> Scanning runs locally. Always review the result; pattern matching can miss information.</div>
     <div id="status" role="status" aria-live="polite"></div>
   </main>
   <script src="redactor.js"></script>
