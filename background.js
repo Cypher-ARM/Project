@@ -35,7 +35,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
   if (message.type === "restore-text") {
     restoreWithMapping(message.mappingId, message.text)
-      .then(text => sendResponse({ ok: true, text }))
+      .then(text => sendResponse({ ok: typeof text === "string", text }))
       .catch(() => sendResponse({ ok: false }));
     return true;
   }
@@ -104,11 +104,11 @@ async function restoreWithMapping(mappingId, input) {
   const mapping = record.mapping;
   if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return null;
   let text = String(input == null ? "" : input);
-  const entries = Object.entries(mapping).sort((a, b) => b[0].length - a[0].length);
-  for (const [placeholder, value] of entries) {
-    if (typeof placeholder !== "string" || placeholder[0] !== "[" || placeholder[placeholder.length - 1] !== "]" ||
-        !/^[A-Z_]+_[0-9]+$/.test(placeholder.slice(1, -1)) || typeof value !== "string") continue;
-    text = text.split(placeholder).join(value);
-  }
+  const entries = Object.entries(mapping);
+  if (!entries.length || entries.some(([placeholder, value]) =>
+    typeof placeholder !== "string" || placeholder[0] !== "[" || placeholder[placeholder.length - 1] !== "]" ||
+    !/^[A-Z_]+_[0-9]+$/.test(placeholder.slice(1, -1)) || typeof value !== "string")) return null;
+  entries.sort((a, b) => b[0].length - a[0].length);
+  for (const [placeholder, value] of entries) text = text.split(placeholder).join(value);
   return text;
 }

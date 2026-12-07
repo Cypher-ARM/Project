@@ -97,3 +97,14 @@ test("expired or malformed restore mappings fail closed", async function () {
   assert.equal(await context.restoreWithMapping("old", "[EMAIL_1]"), null);
   assert.equal(await context.restoreWithMapping("malformed", "[EMAIL_1]"), null);
 });
+
+
+test("restore message reports expired mappings as unavailable", async function () {
+  const { context, messageHandler } = makeHarness();
+  const response = await new Promise(resolve => {
+    const keepChannelOpen = messageHandler({ type: "restore-text", mappingId: "0".repeat(24), text: "[EMAIL_1]" }, { id: "redactor-test" }, resolve);
+    assert.equal(keepChannelOpen, true);
+  });
+  assert.equal(response.ok, false);
+  assert.equal(response.text, null);
+});

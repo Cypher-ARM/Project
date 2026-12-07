@@ -3,19 +3,19 @@
 Redactor is a Chrome/Edge Manifest V3 extension prototype. It performs pattern-based detection and replacement in the browser before supported AI chat composers submit text.
 
 ## Supported AI websites
-- ChatGPT: \`chatgpt.com\` and \`chat.openai.com\`
-- Google Gemini: \`gemini.google.com\`
-- Claude: \`claude.ai\`
-- Microsoft Copilot: \`copilot.microsoft.com\`
-- Perplexity: \`perplexity.ai\`
+- ChatGPT: `chatgpt.com` and `chat.openai.com`
+- Google Gemini: `gemini.google.com`
+- Claude: `claude.ai`
+- Microsoft Copilot: `copilot.microsoft.com`
+- Perplexity: `perplexity.ai`
 
 Provider interfaces change frequently. Site selectors and send controls may need maintenance; test each site after installing or updating.
 
 ## Install locally
 1. Download this branch as a ZIP and extract it.
-2. Open \`chrome://extensions\` in Chrome or \`edge://extensions\` in Edge.
+2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the extracted project folder containing \`manifest.json\`.
+4. Click **Load unpacked** and select the extracted project folder containing `manifest.json`.
 5. Reload any AI chat tabs already open.
 
 ## How to use Redactor
@@ -43,7 +43,7 @@ Pattern matching is not comprehensive. It may miss names, uncommon identifiers, 
 
 ## Local data and privacy
 - Detection and replacement run in extension JavaScript. The redaction engine does not call a remote AI service or project server.
-- Reversible placeholder mappings are stored in \`chrome.storage.session\`, local to the browser extension session and **not encrypted by this project**.
+- Reversible placeholder mappings are stored in `chrome.storage.session`, local to the browser extension session and **not encrypted by this project**.
 - Mappings expire after one hour, are capped by count and storage size, and can be cleared in the popup.
 - Do not treat session storage as a password vault. Someone with access to the browser profile or extension debugging context may be able to inspect extension data.
 - The extension only processes text from the supported composer or text you explicitly select/paste; it does not scan chat history or uploaded files.
@@ -59,17 +59,17 @@ Pattern matching is not comprehensive. It may miss names, uncommon identifiers, 
 ## Tests
 Requires Node.js 20 or later:
 
-\`\`\`sh
+```sh
 node --test test-redactor.test.mjs test-extension.test.mjs test-background.test.mjs
-\`\`\`
+```
 
-CI runs both suites on pushes and pull requests.
+CI runs the detector, extension, and background-storage regression suites on pushes and pull requests.
 
 ## Project files
-- \`manifest.json\` — extension configuration
-- \`background.js\` — context menu, settings, and bounded session-only mappings
-- \`redactor.js\` — shared local detection and replacement engine
-- \`content.js\` — AI composer adapters, send guard, selection workflow, and approval UI
-- \`popup.html\`, \`popup.css\`, \`popup.js\` — manual redaction and settings
-- \`test-redactor.test.mjs\`, \`test-extension.test.mjs\` — automated tests
-- \`text-viewer.html\` — original standalone viewer, preserved
+- `manifest.json` — extension configuration
+- `background.js` — context menu, settings, and bounded session-only mappings
+- `redactor.js` — shared local detection and replacement engine
+- `content.js` — AI composer adapters, send guard, selection workflow, and approval UI
+- `popup.html`, `popup.css`, `popup.js` — manual redaction and settings
+- `test-redactor.test.mjs`, `test-extension.test.mjs`, `test-background.test.mjs` — detector, manifest, settings, and storage regression tests
+- `text-viewer.html` — original standalone viewer, preserved
