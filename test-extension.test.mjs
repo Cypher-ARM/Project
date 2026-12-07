@@ -32,13 +32,13 @@ test("supported AI sites are included in the content script match list", functio
 });
 test("content scripts refresh settings when extension storage changes", function () {
   const content = read("./content.js");
-  assert.match(content, /chrome\\.storage\\.onChanged\\.addListener/);
+  assert.ok(content.includes("chrome.storage.onChanged.addListener"));
   assert.match(content, /areaName !== "local"/);
 });
 test("popup treats an expired restore mapping as unavailable", function () {
   const popup = read("./popup.js");
   assert.match(popup, /session mapping expired or was cleared/);
-  assert.match(popup, /response && response\\.ok && typeof response\\.text === "string"/);
+  assert.ok(popup.includes('response && response.ok && typeof response.text === "string"'));
 });
 test("direct mode records an exact redacted draft for one subsequent send", function () {
   const content = read("./content.js");

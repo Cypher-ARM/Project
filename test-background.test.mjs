@@ -92,7 +92,7 @@ test("expired or malformed restore mappings fail closed", async function () {
   const { context, state } = makeHarness();
   state.session.redactorMappings = {
     old: { savedAt: 1, mapping: { "[EMAIL_1]": "old@example.com" } },
-    malformed: { savedAt: Date.now(), mapping: "not-an-object" }
+    malformed: { savedAt: Date.now(), mapping: [] }
   };
   assert.equal(await context.restoreWithMapping("old", "[EMAIL_1]"), null);
   assert.equal(await context.restoreWithMapping("malformed", "[EMAIL_1]"), null);
